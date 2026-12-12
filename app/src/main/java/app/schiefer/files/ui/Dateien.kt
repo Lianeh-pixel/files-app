@@ -317,7 +317,19 @@ fun DateiBildschirm(
     bildAn?.let { b ->
         val bilder = liste.filter { it.art == Art.BILD && it.endung != "svg" }
         BildBetrachter(bilder, bilder.indexOfFirst { it.schluessel == b.schluessel }.coerceAtLeast(0),
-            schliessen = { bildAn = null }, teilen = { teilen(listOf(it)) }, extern = { oeffnen(it, extern = true) })
+            schliessen = { bildAn = null }, teilen = { teilen(listOf(it)) }, extern = { oeffnen(it, extern = true) },
+            speichern = { e ->
+                val ziel = app.schiefer.files.data.Handy.downloads.absolutePath
+                if (e.quelle == Quelle.HANDY && java.io.File(e.pfad).parent == ziel)
+                    android.widget.Toast.makeText(ctx, "Liegt schon in Downloads", android.widget.Toast.LENGTH_SHORT).show()
+                else {
+                    val arbeiter = Aktionen(ctx.applicationContext)
+                    Uebertragung.starten(ctx, "Wird gespeichert …") { fort ->
+                        arbeiter.uebertragen(listOf(e), Quelle.HANDY, ziel, false, fort)
+                        "In Downloads gespeichert"
+                    }
+                }
+            })
     }
 
     arbeit?.let { text ->

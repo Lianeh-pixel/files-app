@@ -36,7 +36,7 @@ import java.io.File
 /** Bilder im Vollbild ansehen: wischen zum nächsten Bild, mit zwei Fingern oder Doppeltipp vergrößern. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun BildBetrachter(bilder: List<Eintrag>, start: Int, schliessen: () -> Unit, teilen: (Eintrag) -> Unit, extern: (Eintrag) -> Unit) {
+fun BildBetrachter(bilder: List<Eintrag>, start: Int, schliessen: () -> Unit, teilen: (Eintrag) -> Unit, extern: (Eintrag) -> Unit, speichern: (Eintrag) -> Unit) {
     val seiten = rememberPagerState(initialPage = start.coerceIn(0, bilder.lastIndex)) { bilder.size }
     var gezoomt by remember { mutableStateOf(false) }
     var leiste by remember { mutableStateOf(true) }
@@ -55,6 +55,7 @@ fun BildBetrachter(bilder: List<Eintrag>, start: Int, schliessen: () -> Unit, te
                         Text(e.name, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${seiten.currentPage + 1} von ${bilder.size} · ${Format.zeit(e.geaendert)}", color = Color(0xFFCCCCCC), fontSize = 11.5.sp)
                     }
+                    IconButton(onClick = { speichern(e) }) { Icon(Icons.Outlined.Download, "Speichern", tint = Color.White) }
                     IconButton(onClick = { teilen(e) }) { Icon(Icons.Outlined.Share, "Teilen", tint = Color.White) }
                     IconButton(onClick = { extern(e) }) { Icon(Icons.AutoMirrored.Outlined.OpenInNew, "Mit anderer App öffnen", tint = Color.White) }
                 }
