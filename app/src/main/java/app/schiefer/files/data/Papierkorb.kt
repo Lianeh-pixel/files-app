@@ -73,7 +73,8 @@ class Papierkorb private constructor(private val ctx: Context) {
                     quelle.copyRecursively(ziel, overwrite = true)
                     quelle.deleteRecursively()
                 }
-                Handy.melden(ctx, e.pfad)
+                runCatching { File(handyOrdner, ".nomedia").createNewFile() }
+                Handy.melden(ctx, e.pfad, ziel.absolutePath)
                 ablage = ziel.absolutePath
             }
             Quelle.HIDRIVE -> {

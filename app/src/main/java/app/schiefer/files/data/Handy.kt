@@ -32,6 +32,17 @@ object Handy {
         }
     }
 
+    /** Der Papierkorb soll in Galerie und anderen Apps nicht auftauchen. */
+    fun papierkorbVerstecken(ctx: Context) {
+        runCatching {
+            val korb = File(wurzel, ".files-papierkorb")
+            if (!zugriffErlaubt() || !korb.isDirectory) return
+            val n = File(korb, ".nomedia")
+            if (!n.exists()) n.createNewFile()
+            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(n.absolutePath, korb.absolutePath), null, null)
+        }
+    }
+
     fun zugriffErlaubt(): Boolean = Environment.isExternalStorageManager()
 
     fun eintrag(f: File) = Eintrag(
@@ -56,7 +67,7 @@ object Handy {
     fun nurIntern(pfad: String): Boolean =
         pfad.startsWith(wurzel.absolutePath + "/") && !pfad.startsWith(hidriveSpiegel.absolutePath + "/")
 
-    private fun mediaAbfrage(ctx: Context, auswahl: String, args: Array<String>?, sortierung: String = "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC", grenze: Int = 2000, intern: Boolean = true): List<Eintrag> {
+    private fun mediaAbfrage(ctx: Context, auswahl: String, args: Array<String>?, sortierung: String = "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC", grenze: Int = 2000, intern: Boolean = true, whatsapp: Boolean = false): List<Eintrag> {
         val uri = MediaStore.Files.getContentUri("external")
         val spalten = arrayOf(
             MediaStore.Files.FileColumns.DATA,
@@ -67,7 +78,9 @@ object Handy {
         ctx.contentResolver.query(uri, spalten, auswahl, args, sortierung)?.use { c ->
             while (c.moveToNext() && liste.size < grenze) {
                 val pfad = c.getString(0) ?: continue
-                if (Ausblenden.pfad(pfad) || (intern && !nurIntern(pfad))) continue
+                // WhatsApp-Medien liegen im sonst ausgeblendeten Ordner "Android".
+                val wa = whatsapp && whatsappPfad(pfad)
+                if ((!wa && Ausblenden.pfad(pfad)) || (intern && !nurIntern(pfad))) continue
                 val f = File(pfad)
                 if (!f.isFile) continue
                 liste += Eintrag(f.name, pfad, Quelle.HANDY, false, c.getLong(1), c.getLong(2) * 1000)
@@ -76,11 +89,18 @@ object Handy {
         return liste
     }
 
+    private fun whatsappPfad(pfad: String): Boolean {
+        val basis = wurzel.absolutePath + "/Android/media/"
+        if (!pfad.startsWith(basis)) return false
+        val rest = pfad.removePrefix(basis)
+        return rest.startsWith("com.whatsapp") && !Ausblenden.pfad(rest)
+    }
+
     private val dokumentEndungen = listOf("pdf", "doc", "docx", "odt", "rtf", "txt", "md", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "odp")
 
     fun kategorie(ctx: Context, k: Kategorie): List<Eintrag> = when (k) {
-        Kategorie.BILDER -> mediaAbfrage(ctx, "${MediaStore.Files.FileColumns.MEDIA_TYPE}=?", arrayOf("${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}"))
-        Kategorie.VIDEOS -> mediaAbfrage(ctx, "${MediaStore.Files.FileColumns.MEDIA_TYPE}=?", arrayOf("${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO}"))
+        Kategorie.BILDER -> mediaAbfrage(ctx, "${MediaStore.Files.FileColumns.MEDIA_TYPE}=?", arrayOf("${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}"), whatsapp = true)
+        Kategorie.VIDEOS -> mediaAbfrage(ctx, "${MediaStore.Files.FileColumns.MEDIA_TYPE}=?", arrayOf("${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO}"), whatsapp = true)
         Kategorie.SCREENSHOTS -> mediaAbfrage(ctx,
             "${MediaStore.Files.FileColumns.MEDIA_TYPE}=? AND ${MediaStore.Files.FileColumns.RELATIVE_PATH} LIKE ?",
             arrayOf("${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}", "%Screenshots%"))

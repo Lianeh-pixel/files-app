@@ -49,6 +49,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         Abgleich.planen(this)
         Handy.spiegelVerstecken(this)
+        Handy.papierkorbVerstecken(this)
         gesperrt.value = Speicher.von(this).sperre.value
         annehmen(intent)
         // Absturz merken, damit er beim nächsten Start angezeigt werden kann.
