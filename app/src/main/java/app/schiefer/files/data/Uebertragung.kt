@@ -37,6 +37,23 @@ object Uebertragung {
     private val reihe = Mutex()
     private var wartend = 0
 
+    /**
+     * Hält Files wach, solange block läuft (z. B. während der Anmeldung im Browser).
+     * Ohne das friert Android die App im Hintergrund ein und sie kann nicht antworten.
+     */
+    suspend fun <T> wach(ctx: Context, text: String, block: suspend () -> T): T {
+        val app = ctx.applicationContext
+        wartend++
+        if (_stand.value == null) _stand.value = Stand(text, -1f)
+        runCatching { app.startForegroundService(Intent(app, UebertragungDienst::class.java)) }
+        try { return block() } finally {
+            kotlinx.coroutines.withContext(Dispatchers.Main + kotlinx.coroutines.NonCancellable) {
+                wartend--
+                if (wartend <= 0) { wartend = 0; _stand.value = null }
+            }
+        }
+    }
+
     /** block bekommt eine Funktion für den Fortschritt (0..1) und liefert die Abschlussmeldung. */
     fun starten(ctx: Context, text: String, block: suspend ((Float) -> Unit) -> String) {
         val app = ctx.applicationContext

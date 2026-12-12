@@ -18,9 +18,15 @@ object HiDriveAnmeldung {
     const val PORT = 53682
     const val ZURUECK = "app.schiefer.files://angemeldet"
 
-    suspend fun anmelden(ctx: Context): HiDriveSchluessel = withContext(Dispatchers.IO) {
+    suspend fun anmelden(ctx: Context): HiDriveSchluessel =
+        withContext(Dispatchers.Main) { Uebertragung.wach(ctx, "Anmeldung bei HiDrive …") { warten(ctx) } }
+
+    private suspend fun warten(ctx: Context): HiDriveSchluessel = withContext(Dispatchers.IO) {
         val zustand = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-        ServerSocket(PORT).use { server ->
+        val server0 = ServerSocket()
+        server0.reuseAddress = true
+        server0.bind(java.net.InetSocketAddress(PORT))
+        server0.use { server ->
             server.soTimeout = 10 * 60 * 1000
             val url = Uri.parse(HiDriveApi.ANMELDEN).buildUpon()
                 .appendQueryParameter("client_id", HiDriveApi.clientId)
