@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Files" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#4A6274</item>
+        <item name="android:navigationBarColor">#F4F6F7</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@color/hintergrund</item>
+    </style>
+    <color name="hintergrund">#F4F6F7</color>
+    <color name="schiefer">#4A6274</color>
+</resources>
