@@ -78,7 +78,7 @@ object Handy {
         ctx.contentResolver.query(uri, spalten, auswahl, args, sortierung)?.use { c ->
             while (c.moveToNext() && liste.size < grenze) {
                 val pfad = c.getString(0) ?: continue
-                // WhatsApp-Medien liegen im sonst ausgeblendeten Ordner "Android".
+                // Medien von WhatsApp, Telegram & Co. liegen im sonst ausgeblendeten Ordner "Android/media".
                 val wa = whatsapp && whatsappPfad(pfad)
                 if ((!wa && Ausblenden.pfad(pfad)) || (intern && !nurIntern(pfad))) continue
                 val f = File(pfad)
@@ -93,7 +93,7 @@ object Handy {
         val basis = wurzel.absolutePath + "/Android/media/"
         if (!pfad.startsWith(basis)) return false
         val rest = pfad.removePrefix(basis)
-        return rest.startsWith("com.whatsapp") && !Ausblenden.pfad(rest)
+        return !Ausblenden.pfad(rest)
     }
 
     private val dokumentEndungen = listOf("pdf", "doc", "docx", "odt", "rtf", "txt", "md", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "odp")
