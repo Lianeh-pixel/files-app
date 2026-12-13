@@ -57,6 +57,8 @@ object Farbe {
         2 -> w(0xFFBE425F, 0xFFF08AA4)
         else -> w(0xFFB58118, 0xFFE9B949)
     }
+    /** Symbolfarbe auf einem durchscheinenden Farbfeld (im Dunkeln aufgehellt, damit sie lesbar bleibt). */
+    fun aufFeld(c: Color): Color = if (dunkel) androidx.compose.ui.graphics.lerp(c, Color.White, 0.5f) else c
     val Knopf get() = androidx.compose.ui.graphics.SolidColor(Petrol)
     /** Grund unter dem Schimmer im Kopf der Unterseiten (hell: Schiefer, damit die weiße Schrift lesbar bleibt). */
     val KopfGrund get() = w(0xFF4A6274, 0xFF1F2B2D)

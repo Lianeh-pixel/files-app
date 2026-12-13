@@ -196,8 +196,8 @@ fun StartBildschirm(ziel: Ziel, aufruf: Int) {
 private fun RowScope.KategorieKachel(icon: ImageVector, text: String, farbe: Color, klick: () -> Unit) {
     Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (Farbe.dunkel) Color.Transparent else Farbe.Karte).clickable(onClick = klick)
         .padding(top = 16.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(farbe), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(32.dp))
+        Box(Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(farbe.copy(alpha = 0.30f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Farbe.aufFeld(farbe), modifier = Modifier.size(32.dp))
         }
         Spacer(Modifier.height(8.dp))
         Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
@@ -210,8 +210,8 @@ private fun HiDriveOrdner(o: Eintrag, abgleich: Boolean, symbol: Pair<String, In
     val (icon, farbe) = ordnerSymbol(symbol)
     Box(modifier.clip(RoundedCornerShape(14.dp)).background(if (Farbe.dunkel) Color.Transparent else Farbe.Karte).combinedClickable(onClick = klick, onLongClick = lange)) {
         Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp, start = 4.dp, end = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(farbe), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = Color.White, modifier = Modifier.size(32.dp))
+            Box(Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(farbe.copy(alpha = 0.30f)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = Farbe.aufFeld(farbe), modifier = Modifier.size(32.dp))
             }
             Spacer(Modifier.height(8.dp))
             Text(o.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
