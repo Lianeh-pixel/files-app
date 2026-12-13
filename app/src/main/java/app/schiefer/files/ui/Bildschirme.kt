@@ -52,7 +52,6 @@ fun OrdnerBildschirm(quelle: Quelle, pfad: String, zurueck: () -> Unit, oeffnen:
         laden = { aktionen.liste(quelle, pfad) },
         ordnerOeffnen = oeffnen,
         neuerOrdnerIn = quelle to pfad,
-        scanZiel = quelle to pfad,
         sortierbar = true,
         oben = {
             val anzeige = if (quelle == Quelle.HANDY) "Handy" + pfad.removePrefix(Handy.wurzel.absolutePath) else "HiDrive" + pfad
