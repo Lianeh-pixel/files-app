@@ -92,15 +92,10 @@ fun StartBildschirm(ziel: Ziel, aufruf: Int) {
     Column(Modifier.fillMaxSize().background(Farbe.Hintergrund).verticalScroll(rememberScrollState())) {
         // Farbiger Kopf mit Suchfeld
         Box {
-            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Farbe.Schiefer2, Farbe.Schiefer)))
+            Column(Modifier.fillMaxWidth().background(Farbe.Kopf)
                 .statusBarsPadding().padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 46.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.18f)),
-                        contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.Folder, null, tint = Color.White, modifier = Modifier.size(22.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text("Files", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("Files", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                     IconButton(onClick = ziel.einstellungen) { Icon(Icons.Outlined.Settings, "Einstellungen", tint = Color.White) }
                 }
             }

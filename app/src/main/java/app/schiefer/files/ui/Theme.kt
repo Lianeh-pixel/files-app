@@ -43,6 +43,10 @@ object Farbe {
     val Orange get() = w(0xFFD9822B, 0xFFF0A860)
     val Lila get() = w(0xFF8E44AD, 0xFFC08AD8)
     val Himbeere get() = w(0xFFA8324F, 0xFFE07A93)
+    /** Kopf wie bei Feder: Petrol, Grün, Himbeere, Ocker. */
+    val Kopf get() = androidx.compose.ui.graphics.Brush.horizontalGradient(
+        0f to Color(0xFF1B8C92), 0.36f to Color(0xFF23916A), 0.72f to Color(0xFFC2405F), 1f to Color(0xFFB58416))
+    val Knopf get() = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFC2405F), Color(0xFFB58416)))
 }
 
 @Composable
@@ -76,7 +80,7 @@ fun FilesTheme(inhalt: @Composable () -> Unit) {
         (ctx as? Activity)?.window?.let { f ->
             val c = WindowCompat.getInsetsController(f, ansicht)
             @Suppress("DEPRECATION")
-            f.statusBarColor = android.graphics.Color.rgb(if (dunkel) 0x3A else 0x4A, if (dunkel) 0x4E else 0x62, if (dunkel) 0x5C else 0x74)
+            f.statusBarColor = android.graphics.Color.TRANSPARENT
             @Suppress("DEPRECATION")
             f.navigationBarColor = if (dunkel) android.graphics.Color.rgb(0x10, 0x15, 0x18) else android.graphics.Color.rgb(0xF4, 0xF6, 0xF7)
             c.isAppearanceLightStatusBars = false

@@ -187,12 +187,12 @@ fun DateiBildschirm(
         },
         topBar = {
             if (auswahl.isNotEmpty()) {
-                TopAppBar(
+                Box(Modifier.background(Farbe.Kopf)) { TopAppBar(
                     title = { Text("${auswahl.size} ausgewählt", fontWeight = FontWeight.Bold) },
                     navigationIcon = { IconButton(onClick = { auswahl.clear() }) { Icon(Icons.Outlined.Close, "Auswahl beenden") } },
                     actions = { TextButton(onClick = { auswahl.clear(); auswahl.addAll(liste.map { it.schluessel }) }) { Text("Alle", color = Color.White) } },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Farbe.Schiefer, titleContentColor = Color.White, navigationIconContentColor = Color.White),
-                )
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent, titleContentColor = Color.White, navigationIconContentColor = Color.White),
+                ) }
             } else Kopf(titel, zurueck) {
                 if (dateien.isNotEmpty()) IconButton(onClick = { rasterWahl = !raster }) {
                     Icon(if (raster) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView, if (raster) "Als Liste" else "Als Raster")

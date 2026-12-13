@@ -55,7 +55,7 @@ fun untertitel(e: Eintrag): String =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Kopf(titel: String, zurueck: (() -> Unit)?, aktionen: @Composable RowScope.() -> Unit = {}) {
-    TopAppBar(
+    Box(Modifier.background(Farbe.Kopf)) { TopAppBar(
         title = { Text(titel, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             if (zurueck != null) IconButton(onClick = zurueck) {
@@ -64,10 +64,10 @@ fun Kopf(titel: String, zurueck: (() -> Unit)?, aktionen: @Composable RowScope.(
         },
         actions = aktionen,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Farbe.Schiefer, titleContentColor = Color.White,
+            containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent, titleContentColor = Color.White,
             navigationIconContentColor = Color.White, actionIconContentColor = Color.White,
         ),
-    )
+    ) }
 }
 
 @Composable

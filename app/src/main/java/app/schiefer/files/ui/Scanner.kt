@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -81,8 +82,10 @@ fun ScanKnopf(ziel: Pair<Quelle, String>?, modifier: Modifier = Modifier, gespei
             .addOnFailureListener { fehler = "Der Scanner konnte nicht starten: ${it.message ?: "Google-Play-Dienste fehlen oder laden noch."}" }
     }
 
-    FloatingActionButton(onClick = { starten() }, modifier = modifier, containerColor = Farbe.Schiefer,
-        contentColor = Color.White, shape = RoundedCornerShape(18.dp)) {
+    FloatingActionButton(onClick = { starten() },
+        modifier = modifier.shadow(6.dp, RoundedCornerShape(18.dp)).background(Farbe.Knopf, RoundedCornerShape(18.dp)),
+        containerColor = Color.Transparent, contentColor = Color.White, shape = RoundedCornerShape(18.dp),
+        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)) {
         Icon(Icons.Outlined.DocumentScanner, "Scannen", modifier = Modifier.size(26.dp))
     }
 
