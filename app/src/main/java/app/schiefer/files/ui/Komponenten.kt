@@ -54,8 +54,9 @@ fun untertitel(e: Eintrag): String =
 /** Kopfleiste in Schiefer mit Zurück-Pfeil. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Kopf(titel: String, zurueck: (() -> Unit)?, aktionen: @Composable RowScope.() -> Unit = {}) {
-    Box(Modifier.background(Farbe.KopfGrund).federSchimmer(220.dp)) { TopAppBar(
+fun Kopf(titel: String, zurueck: (() -> Unit)?, durchsichtig: Boolean = false, aktionen: @Composable RowScope.() -> Unit = {}) {
+    // durchsichtig: Die Seite malt den Schimmer selbst hinter Kopf und Inhalt.
+    Box(if (durchsichtig) Modifier else Modifier.background(Farbe.KopfGrund).federSchimmer(220.dp)) { TopAppBar(
         title = { Text(titel, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             if (zurueck != null) IconButton(onClick = zurueck) {
@@ -71,12 +72,15 @@ fun Kopf(titel: String, zurueck: (() -> Unit)?, aktionen: @Composable RowScope.(
 }
 
 @Composable
-fun Vorschau(e: Eintrag, groesse: Int, modifier: Modifier = Modifier) {
+fun Vorschau(e: Eintrag, groesse: Int, modifier: Modifier = Modifier, ordnerNr: Int = -1) {
     val ctx = LocalContext.current
-    val (icon, farbe) = symbol(e.art)
+    val (icon, grund) = symbol(e.art)
+    // Ordner in einer Liste wechseln durch die vier Feder-Farben.
+    val bunt = e.ordner && ordnerNr >= 0
+    val farbe = if (bunt) Farbe.ordnerBunt(ordnerNr) else grund
     val zeigeBild = (e.art == Art.BILD || e.art == Art.VIDEO) &&
         (e.quelle == Quelle.HANDY || (e.art == Art.BILD && e.groesse < 15L * 1024 * 1024))
-    Box(modifier.size(groesse.dp).clip(RoundedCornerShape(10.dp)).background(farbe.copy(alpha = 0.10f)),
+    Box(modifier.size(groesse.dp).clip(RoundedCornerShape(10.dp)).background(farbe.copy(alpha = if (bunt) 0.18f else 0.10f)),
         contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = farbe, modifier = Modifier.size((groesse * 0.55f).dp))
         if (zeigeBild) {
@@ -104,18 +108,18 @@ fun Vorschau(e: Eintrag, groesse: Int, modifier: Modifier = Modifier) {
 @Composable
 fun Zeile(
     e: Eintrag, ausgewaehlt: Boolean, auswahlModus: Boolean,
-    tippen: () -> Unit, lange: () -> Unit, menue: (() -> Unit)?, zusatz: String? = null,
+    tippen: () -> Unit, lange: () -> Unit, menue: (() -> Unit)?, zusatz: String? = null, ordnerNr: Int = -1,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (ausgewaehlt) Farbe.Hell else Farbe.Karte)
+            .background(if (ausgewaehlt) Farbe.Hell else if (Farbe.dunkel) Color.Transparent else Farbe.Karte)
             .combinedClickable(onClick = tippen, onLongClick = lange)
             .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            Vorschau(e, 40)
+            Vorschau(e, 40, ordnerNr = ordnerNr)
             if (ausgewaehlt) Haken(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp))
         }
         Spacer(Modifier.width(12.dp))

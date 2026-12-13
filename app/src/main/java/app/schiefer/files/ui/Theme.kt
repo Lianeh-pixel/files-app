@@ -50,6 +50,13 @@ object Farbe {
     val FederGruen = Color(0xFF23916A)
     val FederHimbeere = Color(0xFFBE425F)
     val Ocker = Color(0xFFB58118)
+    /** Ordnerfarbe in Listen: Petrol, Grün, Himbeere, Ocker im Wechsel (im Dunkeln heller). */
+    fun ordnerBunt(nr: Int): Color = when (nr % 4) {
+        0 -> w(0xFF1B8C91, 0xFF45C3C8)
+        1 -> w(0xFF23916A, 0xFF52CC9C)
+        2 -> w(0xFFBE425F, 0xFFF08AA4)
+        else -> w(0xFFB58118, 0xFFE9B949)
+    }
     val Knopf get() = androidx.compose.ui.graphics.SolidColor(Petrol)
     /** Grund unter dem Schimmer im Kopf der Unterseiten (hell: Schiefer, damit die weiße Schrift lesbar bleibt). */
     val KopfGrund get() = w(0xFF4A6274, 0xFF1F2B2D)

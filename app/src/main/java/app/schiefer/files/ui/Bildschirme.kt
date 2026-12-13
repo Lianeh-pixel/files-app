@@ -56,15 +56,16 @@ fun OrdnerBildschirm(quelle: Quelle, pfad: String, zurueck: () -> Unit, oeffnen:
         sortierbar = true,
         oben = {
             val anzeige = if (quelle == Quelle.HANDY) "Handy" + pfad.removePrefix(Handy.wurzel.absolutePath) else "HiDrive" + pfad
-            Row(Modifier.fillMaxWidth().background(Farbe.Hell).padding(horizontal = 16.dp, vertical = 9.dp),
+            Row(Modifier.padding(horizontal = 12.dp).padding(bottom = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                .background(Color.White.copy(alpha = 0.16f)).padding(horizontal = 14.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (quelle == Quelle.HIDRIVE) Icons.Outlined.Cloud else Icons.Outlined.PhoneAndroid, null,
-                    tint = Farbe.Akzent, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(anzeige.trimEnd('/').replace("/", " › "), fontSize = 12.sp, color = Farbe.Gedaempft, maxLines = 1, modifier = Modifier.weight(1f))
+                    tint = Color.White, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(anzeige.trimEnd('/').replace("/", " › "), fontSize = 12.5.sp, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
                 if (abgeglichen) {
-                    Icon(Icons.Outlined.Sync, null, tint = Farbe.Akzent, modifier = Modifier.size(14.dp))
-                    Text(" abgeglichen", fontSize = 12.sp, color = Farbe.Gedaempft)
+                    Icon(Icons.Outlined.Sync, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(14.dp))
+                    Text(" abgeglichen", fontSize = 12.5.sp, color = Color.White.copy(alpha = 0.85f))
                 }
             }
         },

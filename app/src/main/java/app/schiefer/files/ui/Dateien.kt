@@ -179,21 +179,27 @@ fun DateiBildschirm(
         }
     }
 
+    val ordnerNr = remember(liste) { liste.filter { it.ordner }.mapIndexed { i, e -> e.schluessel to i }.toMap() }
+    // Im hellen Design liegt oben Schiefer unter dem Schimmer, damit die weiße Schrift lesbar bleibt.
+    val grundHoehe = with(androidx.compose.ui.platform.LocalDensity.current) { 300.dp.toPx() }
+    val grund = if (Farbe.dunkel) Modifier else Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
+        0f to Farbe.KopfGrund, 0.55f to Farbe.KopfGrund, 1f to Farbe.KopfGrund.copy(alpha = 0f), startY = 0f, endY = grundHoehe))
+    Box(Modifier.fillMaxSize().background(Farbe.Hintergrund).then(grund).federSchimmer(360.dp)) {
     Scaffold(
-        containerColor = Farbe.Hintergrund,
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             if (scanZiel != null && auswahl.isEmpty()) ScanKnopf(scanZiel) { m -> neu++; scope.launch { snackbar.showSnackbar(m) } }
         },
         topBar = {
             if (auswahl.isNotEmpty()) {
-                Box(Modifier.background(Farbe.KopfGrund).federSchimmer(220.dp)) { TopAppBar(
+                Box { TopAppBar(
                     title = { Text("${auswahl.size} ausgewählt", fontWeight = FontWeight.Bold) },
                     navigationIcon = { IconButton(onClick = { auswahl.clear() }) { Icon(Icons.Outlined.Close, "Auswahl beenden") } },
                     actions = { TextButton(onClick = { auswahl.clear(); auswahl.addAll(liste.map { it.schluessel }) }) { Text("Alle", color = Color.White) } },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent, titleContentColor = Color.White, navigationIconContentColor = Color.White),
                 ) }
-            } else Kopf(titel, zurueck) {
+            } else Kopf(titel, zurueck, durchsichtig = true) {
                 if (dateien.isNotEmpty()) IconButton(onClick = { rasterWahl = !raster }) {
                     Icon(if (raster) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView, if (raster) "Als Liste" else "Als Raster")
                 }
@@ -251,11 +257,12 @@ fun DateiBildschirm(
                         Zeile(e, an, auswahl.isNotEmpty(),
                             tippen = { if (auswahl.isNotEmpty()) { if (an) auswahl.remove(e.schluessel) else auswahl.add(e.schluessel) } else oeffnen(e) },
                             lange = { if (!an) auswahl.add(e.schluessel) },
-                            menue = { menueFuer = e }, zusatz = zusatz(e))
+                            menue = { menueFuer = e }, zusatz = zusatz(e), ordnerNr = ordnerNr[e.schluessel] ?: -1)
                     }
                 }
             }
         }
+    }
     }
 
     menueFuer?.let { e ->
