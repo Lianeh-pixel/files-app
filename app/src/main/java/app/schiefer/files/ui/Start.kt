@@ -89,10 +89,10 @@ fun StartBildschirm(ziel: Ziel, aufruf: Int) {
     }
 
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().background(Farbe.Hintergrund).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().background(Farbe.Hintergrund).verticalScroll(rememberScrollState()).federSchimmer()) {
         // Farbiger Kopf mit Suchfeld
         Box {
-            Column(Modifier.fillMaxWidth().background(Farbe.Kopf)
+            Column(Modifier.fillMaxWidth()
                 .statusBarsPadding().padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 46.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Files", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
@@ -101,22 +101,22 @@ fun StartBildschirm(ziel: Ziel, aufruf: Int) {
             }
         }
         Row(Modifier.padding(horizontal = 16.dp).offset(y = (-28).dp).fillMaxWidth()
-            .shadow(4.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Farbe.Feld)
+            .clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.16f))
             .clickable(onClick = ziel.suche).padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Search, null, tint = Farbe.Gedaempft, modifier = Modifier.size(20.dp))
+            Icon(Icons.Outlined.Search, null, tint = Color.White, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
-            Text(if (h != null) "Suchen auf Handy und HiDrive" else "Suchen auf dem Handy", color = Farbe.Gedaempft, fontSize = 15.sp)
+            Text(if (h != null) "Suchen auf Handy und HiDrive" else "Suchen auf dem Handy", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
         }
 
         Column(Modifier.padding(horizontal = 16.dp).offset(y = (-14).dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // Zeile 1: Handy-Kategorien
             Abschnitt(Icons.Outlined.PhoneAndroid, "Handy")
             val handyKacheln = buildList {
-                add(Triple(Icons.Outlined.Description, "Dokumente", Farbe.Blau) to Kategorie.DOKUMENTE)
-                add(Triple(Icons.Outlined.Image, "Bilder", Farbe.Orange) to Kategorie.BILDER)
-                add(Triple(Icons.Outlined.Videocam, "Videos", Farbe.Rot) to Kategorie.VIDEOS)
-                if (musikDa) add(Triple(Icons.Outlined.MusicNote, "Musik", Farbe.Lila) to Kategorie.MUSIK)
+                add(Triple(Icons.Outlined.Description, "Dokumente", Farbe.Petrol) to Kategorie.DOKUMENTE)
+                add(Triple(Icons.Outlined.Image, "Bilder", Farbe.Ocker) to Kategorie.BILDER)
+                add(Triple(Icons.Outlined.Videocam, "Videos", Farbe.FederHimbeere) to Kategorie.VIDEOS)
+                if (musikDa) add(Triple(Icons.Outlined.MusicNote, "Musik", Farbe.FederGruen) to Kategorie.MUSIK)
             }
             handyKacheln.chunked(3).forEach { reihe ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -164,7 +164,7 @@ fun StartBildschirm(ziel: Ziel, aufruf: Int) {
             }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Farbe.Karte).clickable(onClick = ziel.aufraeumen).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).background(Farbe.Schiefer), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).background(Farbe.FederGruen), contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.CleaningServices, null, tint = Color.White, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.width(12.dp))
@@ -194,10 +194,10 @@ fun StartBildschirm(ziel: Ziel, aufruf: Int) {
 
 @Composable
 private fun RowScope.KategorieKachel(icon: ImageVector, text: String, farbe: Color, klick: () -> Unit) {
-    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Farbe.Karte).clickable(onClick = klick)
+    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (Farbe.dunkel) Color.Transparent else Farbe.Karte).clickable(onClick = klick)
         .padding(top = 16.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(farbe.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = farbe, modifier = Modifier.size(34.dp))
+        Box(Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(farbe), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(32.dp))
         }
         Spacer(Modifier.height(8.dp))
         Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
@@ -208,10 +208,10 @@ private fun RowScope.KategorieKachel(icon: ImageVector, text: String, farbe: Col
 @Composable
 private fun HiDriveOrdner(o: Eintrag, abgleich: Boolean, symbol: Pair<String, Int>?, modifier: Modifier, lange: () -> Unit, klick: () -> Unit) {
     val (icon, farbe) = ordnerSymbol(symbol)
-    Box(modifier.clip(RoundedCornerShape(14.dp)).background(Farbe.Karte).combinedClickable(onClick = klick, onLongClick = lange)) {
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(if (Farbe.dunkel) Color.Transparent else Farbe.Karte).combinedClickable(onClick = klick, onLongClick = lange)) {
         Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp, start = 4.dp, end = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(farbe.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = farbe, modifier = Modifier.size(34.dp))
+            Box(Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(farbe), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = Color.White, modifier = Modifier.size(32.dp))
             }
             Spacer(Modifier.height(8.dp))
             Text(o.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

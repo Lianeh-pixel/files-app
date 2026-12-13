@@ -51,13 +51,12 @@ val ordnerSymbole: List<Pair<String, ImageVector>> = listOf(
 )
 
 val ordnerFarben: List<Color> get() = listOf(
-    Farbe.Akzent, Farbe.Blau, Color(0xFF17797E), Farbe.Gruen, Color(0xFF8A9A2B),
-    Farbe.Orange, Farbe.Rot, Farbe.Himbeere, Farbe.Lila, Color(0xFF8A4A3C),
+    Farbe.Petrol, Farbe.FederGruen, Farbe.FederHimbeere, Farbe.Ocker, Color(0xFF1E2D4A), Color(0xFF4A6274),
 )
 
 fun ordnerSymbol(eintrag: Pair<String, Int>?): Pair<ImageVector, Color> {
     val icon = ordnerSymbole.firstOrNull { it.first == eintrag?.first }?.second ?: Icons.Outlined.Folder
-    val farbe = ordnerFarben.getOrElse(eintrag?.second ?: 0) { Farbe.Akzent }
+    val farbe = ordnerFarben.getOrElse(eintrag?.second ?: 5) { Color(0xFF4A6274) }
     return icon to farbe
 }
 
@@ -68,7 +67,7 @@ fun OrdnerAnpassen(name: String, schliessen: () -> Unit) {
     val sp = Speicher.von(LocalContext.current)
     val symbole by sp.symbole.collectAsState()
     val ausgeblendet by sp.ausgeblendet.collectAsState()
-    val aktuell = symbole[name] ?: ("ordner" to 0)
+    val aktuell = symbole[name] ?: ("ordner" to 5)
     ModalBottomSheet(onDismissRequest = schliessen, containerColor = Farbe.Flaeche) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -90,10 +89,10 @@ fun OrdnerAnpassen(name: String, schliessen: () -> Unit) {
                 ordnerSymbole.forEach { (k, icon) ->
                     val an = k == aktuell.first
                     Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp))
-                        .background(if (an) ordnerFarben[aktuell.second].copy(alpha = 0.15f) else Farbe.Hintergrund)
-                        .then(if (an) Modifier.border(2.dp, ordnerFarben[aktuell.second], RoundedCornerShape(12.dp)) else Modifier)
+                        .background(if (an) ordnerFarben.getOrElse(aktuell.second) { ordnerFarben.last() }.copy(alpha = 0.15f) else Farbe.Hintergrund)
+                        .then(if (an) Modifier.border(2.dp, ordnerFarben.getOrElse(aktuell.second) { ordnerFarben.last() }, RoundedCornerShape(12.dp)) else Modifier)
                         .clickable { sp.symbolSetzen(name, k, aktuell.second) }, contentAlignment = Alignment.Center) {
-                        Icon(icon, null, tint = if (an) ordnerFarben[aktuell.second] else Farbe.Text2, modifier = Modifier.size(24.dp))
+                        Icon(icon, null, tint = if (an) ordnerFarben.getOrElse(aktuell.second) { ordnerFarben.last() } else Farbe.Text2, modifier = Modifier.size(24.dp))
                     }
                 }
             }

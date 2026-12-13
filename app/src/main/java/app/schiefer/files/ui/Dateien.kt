@@ -187,7 +187,7 @@ fun DateiBildschirm(
         },
         topBar = {
             if (auswahl.isNotEmpty()) {
-                Box(Modifier.background(Farbe.Kopf)) { TopAppBar(
+                Box(Modifier.background(Farbe.KopfGrund).federSchimmer(220.dp)) { TopAppBar(
                     title = { Text("${auswahl.size} ausgewählt", fontWeight = FontWeight.Bold) },
                     navigationIcon = { IconButton(onClick = { auswahl.clear() }) { Icon(Icons.Outlined.Close, "Auswahl beenden") } },
                     actions = { TextButton(onClick = { auswahl.clear(); auswahl.addAll(liste.map { it.schluessel }) }) { Text("Alle", color = Color.White) } },

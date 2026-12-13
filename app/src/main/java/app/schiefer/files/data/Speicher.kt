@@ -107,11 +107,20 @@ class Speicher private constructor(private val ctx: Context) {
     /** Eigenes Symbol je Ordnername: Name -> (Symbol-Schlüssel, Farb-Nummer). */
     private val _symbole = MutableStateFlow(ladeSymbole())
     val symbole: StateFlow<Map<String, Pair<String, Int>>> = _symbole
-    private fun ladeSymbole(): Map<String, Pair<String, Int>> =
-        prefs.getStringSet("symbole", emptySet())!!.mapNotNull {
+    private fun ladeSymbole(): Map<String, Pair<String, Int>> {
+        var m = prefs.getStringSet("symbole", emptySet())!!.mapNotNull {
             val t = it.split('\u0001')
             if (t.size == 3) t[0] to (t[1] to (t[2].toIntOrNull() ?: 0)) else null
         }.toMap()
+        // Einmalig: alte Farbnummern (10 Farben) auf die sechs Feder-Farben umstellen.
+        if (!prefs.getBoolean("federFarben", false)) {
+            val neu = intArrayOf(5, 4, 0, 1, 1, 3, 2, 2, 4, 3)
+            m = m.mapValues { (_, v) -> v.first to neu.getOrElse(v.second) { 5 } }
+            prefs.edit().putStringSet("symbole", m.map { (k, v) -> "$k\u0001${v.first}\u0001${v.second}" }.toSet())
+                .putBoolean("federFarben", true).apply()
+        }
+        return m
+    }
     fun symbolSetzen(name: String, symbol: String, farbe: Int) {
         val m = _symbole.value.toMutableMap(); m[name] = symbol to farbe
         prefs.edit().putStringSet("symbole", m.map { (k, v) -> "$k\u0001${v.first}\u0001${v.second}" }.toSet()).apply()
