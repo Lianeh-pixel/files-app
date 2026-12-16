@@ -31,8 +31,8 @@ object Farbe {
     val Hell get() = w(0xFFE3EAEE, 0xFF263437)
     val Hintergrund get() = w(0xFFF4F6F7, 0xFF1F2B2D)
     val Flaeche get() = w(0xFFFFFFFF, 0xFF263437)
-    /** Kästen im Inhalt: im Dunkeln ohne eigene Farbe. */
-    val Karte get() = w(0xFFFFFFFF, 0xFF1F2B2D)
+    /** Kästen im Inhalt: im Dunkeln durchsichtig, damit der Schimmer nicht hart abgeschnitten wird. */
+    val Karte get() = w(0xFFFFFFFF, 0x001F2B2D)
     /** Eingabefelder wie die Suche. */
     val Feld get() = w(0xFFFFFFFF, 0xFF2F3F42)
     val Text get() = w(0xFF1C2A2C, 0xFFE6ECEE)

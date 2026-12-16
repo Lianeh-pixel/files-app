@@ -51,12 +51,24 @@ fun untertitel(e: Eintrag): String =
     if (e.ordner) Format.zeit(e.geaendert)
     else listOf(Format.zeit(e.geaendert), Format.groesse(e.groesse)).filter { it.isNotEmpty() }.joinToString(" · ")
 
-/** Kopfleiste in Schiefer mit Zurück-Pfeil. */
+/**
+ * Hintergrund der Unterseiten: Anthrazit mit Feder-Schimmer, der wie auf der Startseite
+ * weich nach unten ausläuft (keine harte Kante unter dem Kopf).
+ */
+@Composable
+fun SchimmerGrund(inhalt: @Composable BoxScope.() -> Unit) {
+    // Im hellen Design liegt oben Schiefer unter dem Schimmer, damit die weiße Schrift lesbar bleibt.
+    val grundHoehe = with(androidx.compose.ui.platform.LocalDensity.current) { 300.dp.toPx() }
+    val grund = if (Farbe.dunkel) Modifier else Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
+        0f to Farbe.KopfGrund, 0.55f to Farbe.KopfGrund, 1f to Farbe.KopfGrund.copy(alpha = 0f), startY = 0f, endY = grundHoehe))
+    Box(Modifier.fillMaxSize().background(Farbe.Hintergrund).then(grund).federSchimmer(360.dp), content = inhalt)
+}
+
+/** Kopfleiste ohne eigene Fläche mit Zurück-Pfeil. Liegt immer auf [SchimmerGrund]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Kopf(titel: String, zurueck: (() -> Unit)?, durchsichtig: Boolean = false, aktionen: @Composable RowScope.() -> Unit = {}) {
-    // durchsichtig: Die Seite malt den Schimmer selbst hinter Kopf und Inhalt.
-    Box(if (durchsichtig) Modifier else Modifier.background(Farbe.KopfGrund).federSchimmer(220.dp)) { TopAppBar(
+fun Kopf(titel: String, zurueck: (() -> Unit)?, aktionen: @Composable RowScope.() -> Unit = {}) {
+    Box { TopAppBar(
         title = { Text(titel, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             if (zurueck != null) IconButton(onClick = zurueck) {

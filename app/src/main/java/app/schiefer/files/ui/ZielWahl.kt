@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -56,20 +57,27 @@ fun ZielWahl(verschieben: Boolean, abbrechen: () -> Unit, titel: String? = null,
 
     // Zurück geht erst eine Ebene hoch und schließt die Auswahl nur ganz oben.
     Vollbild(zurueck = { if (quelle == null) abbrechen() else hoch() }) {
-        Surface(Modifier.fillMaxSize(), color = Farbe.Hintergrund) {
-            Column {
+        SchimmerGrund {
+            Column(Modifier.fillMaxSize()) {
                 Kopf(titel ?: if (verschieben) "Verschieben nach" else "Kopieren nach", { if (quelle == null) abbrechen() else hoch() }) {
                     if (quelle != null) IconButton(onClick = { neuerOrdner = true }) { Icon(Icons.Outlined.CreateNewFolder, "Neuer Ordner") }
                 }
                 if (quelle == null) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Ort(Icons.Outlined.PhoneAndroid, "Handy-Speicher") { quelle = Quelle.HANDY; pfad = Handy.wurzel.absolutePath }
-                        if (angemeldet) Ort(Icons.Outlined.Cloud, "HiDrive") { quelle = Quelle.HIDRIVE; pfad = "/" }
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Ort(Icons.Outlined.PhoneAndroid, "Handy-Speicher", "Ordner auf dem Handy", Farbe.Petrol) { quelle = Quelle.HANDY; pfad = Handy.wurzel.absolutePath }
+                        if (angemeldet) Ort(Icons.Outlined.Cloud, "HiDrive", "Ordner in der Cloud", Farbe.FederHimbeere) { quelle = Quelle.HIDRIVE; pfad = "/" }
                     }
                 } else {
                     val anzeige = if (quelle == Quelle.HANDY) "Handy" + pfad.removePrefix(Handy.wurzel.absolutePath) else "HiDrive$pfad"
-                    Text(anzeige.trimEnd('/').replace("/", " › "), fontSize = 12.5.sp, color = Farbe.Gedaempft,
-                        modifier = Modifier.fillMaxWidth().background(Farbe.Hell).padding(horizontal = 16.dp, vertical = 10.dp))
+                    // Pfadleiste milchig und rund wie in der Ordneransicht.
+                    Row(Modifier.padding(horizontal = 12.dp).padding(bottom = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.16f)).padding(horizontal = 14.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (quelle == Quelle.HIDRIVE) Icons.Outlined.Cloud else Icons.Outlined.PhoneAndroid, null,
+                            tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(anzeige.trimEnd('/').replace("/", " › "), fontSize = 12.5.sp, color = Color.White, maxLines = 1)
+                    }
                     Box(Modifier.weight(1f)) {
                         // Feste Kopien: die Liste darf sich nicht unter der Anzeige wegändern.
                         val o = ordner
@@ -109,11 +117,20 @@ fun ZielWahl(verschieben: Boolean, abbrechen: () -> Unit, titel: String? = null,
 }
 
 @Composable
-private fun Ort(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, klick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Farbe.Karte).clickable(onClick = klick).padding(16.dp),
+private fun Ort(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, unter: String, farbe: Color, klick: () -> Unit) {
+    // Wie die Karten der Startseite: milchige Fläche, farbiges Symbolfeld, Pfeil rechts.
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        .background(if (Farbe.dunkel) Color.White.copy(alpha = 0.08f) else Farbe.Karte)
+        .clickable(onClick = klick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = Farbe.Akzent)
-        Spacer(Modifier.width(14.dp))
-        Text(text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).background(farbe), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(unter, fontSize = 12.sp, color = Farbe.Gedaempft)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Farbe.Gedaempft)
     }
 }
