@@ -167,27 +167,33 @@ fun PapierkorbBildschirm(zurueck: () -> Unit) {
 
     LaunchedEffect(neu) { liste = withContext(Dispatchers.IO) { korb.aufraeumen(sp.hidrive.value); korb.alle() } }
 
-    Scaffold(containerColor = Farbe.Hintergrund, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
+    SchimmerGrund {
+    Scaffold(containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         Kopf("Papierkorb", zurueck) {
             if (!liste.isNullOrEmpty()) TextButton(onClick = { leerenFragen = true }) { Text("Leeren", color = Color.White) }
         }
     }) { innen ->
         Column(Modifier.padding(innen)) {
-            Text("Gelöschtes bleibt ${Papierkorb.TAGE} Tage hier und wird danach endgültig entfernt.",
-                fontSize = 12.5.sp, color = Farbe.Gedaempft, modifier = Modifier.fillMaxWidth().background(Farbe.Hell).padding(horizontal = 16.dp, vertical = 10.dp))
-            when {
-                liste == null -> Laden()
-                liste!!.isEmpty() -> Leer("Der Papierkorb ist leer", Icons.Outlined.Delete)
-                else -> LazyColumn(contentPadding = PaddingValues(vertical = 6.dp)) {
-                    items(liste!!, key = { it.id }) { g ->
-                        val e = Eintrag(g.name, g.ablage, g.quelle, g.ordner, g.groesse, g.zeit)
-                        val tage = Papierkorb.TAGE - ((System.currentTimeMillis() - g.zeit) / (24L * 3600 * 1000)).toInt()
-                        Zeile(e, false, false, tippen = { gewaehlt = g }, lange = { gewaehlt = g }, menue = { gewaehlt = g },
-                            zusatz = (if (g.quelle == Quelle.HIDRIVE) "HiDrive" else "Handy") + " · noch $tage Tage")
+            Box(Modifier.weight(1f)) {
+                when {
+                    liste == null -> Laden()
+                    liste!!.isEmpty() -> Leer("Der Papierkorb ist leer", Icons.Outlined.Delete)
+                    else -> LazyColumn(contentPadding = PaddingValues(vertical = 6.dp)) {
+                        items(liste!!, key = { it.id }) { g ->
+                            val e = Eintrag(g.name, g.ablage, g.quelle, g.ordner, g.groesse, g.zeit)
+                            val tage = Papierkorb.TAGE - ((System.currentTimeMillis() - g.zeit) / (24L * 3600 * 1000)).toInt()
+                            Zeile(e, false, false, tippen = { gewaehlt = g }, lange = { gewaehlt = g }, menue = { gewaehlt = g },
+                                zusatz = (if (g.quelle == Quelle.HIDRIVE) "HiDrive" else "Handy") + " · noch $tage Tage")
+                        }
                     }
                 }
             }
+            // Hinweis ganz unten, unauffällig und ohne eigene Fläche.
+            Text("Gelöschtes bleibt ${Papierkorb.TAGE} Tage hier und wird danach endgültig entfernt.",
+                fontSize = 12.sp, color = Farbe.Gedaempft, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp))
         }
+    }
     }
 
     gewaehlt?.let { g ->
@@ -246,7 +252,8 @@ fun AufraeumenBildschirm(zurueck: () -> Unit) {
     val summe = gruppen?.filter { an[it.art] == true }?.sumOf { it.groesse } ?: 0L
     val belegt = Handy.gesamtSpeicher() - Handy.freierSpeicher()
 
-    Scaffold(containerColor = Farbe.Hintergrund, topBar = { Kopf("Aufräumen", zurueck) }) { innen ->
+    SchimmerGrund {
+    Scaffold(containerColor = Color.Transparent, topBar = { Kopf("Aufräumen", zurueck) }) { innen ->
         Column(Modifier.padding(innen).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Farbe.Karte).padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
@@ -303,6 +310,7 @@ fun AufraeumenBildschirm(zurueck: () -> Unit) {
             }
         }
     }
+    }
     if (laeuft) AlertDialog(onDismissRequest = {}, confirmButton = {}, containerColor = Farbe.Flaeche,
         text = { Column { Text("Wird aufgeräumt …"); Spacer(Modifier.height(12.dp)); LinearProgressIndicator(Modifier.fillMaxWidth(), color = Farbe.Akzent) } })
     ergebnis?.let {
@@ -341,7 +349,8 @@ fun EinstellungenBildschirm(zurueck: () -> Unit) {
         ordner = runCatching { withContext(Dispatchers.IO) { hd.liste("/").filter { it.ordner } } }.getOrElse { emptyList() }
     }
 
-    Scaffold(containerColor = Farbe.Hintergrund, topBar = { Kopf("Einstellungen", zurueck) }) { innen ->
+    SchimmerGrund {
+    Scaffold(containerColor = Color.Transparent, topBar = { Kopf("Einstellungen", zurueck) }) { innen ->
         Column(Modifier.padding(innen).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (h == null) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Farbe.Karte).padding(16.dp),
@@ -485,6 +494,7 @@ fun EinstellungenBildschirm(zurueck: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
     }
 
     anpassen?.let { OrdnerAnpassen(it) { anpassen = null } }
