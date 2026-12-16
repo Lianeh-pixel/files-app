@@ -75,6 +75,10 @@ fun DateiBildschirm(
     var fehler by remember { mutableStateOf<String?>(null) }
     var neu by remember { mutableIntStateOf(0) }
     val auswahl = remember { mutableStateListOf<String>() }
+    // Auswahl über den Download-Knopf oben: bleibt an, auch wenn noch nichts gewählt ist.
+    var ladeModus by remember { mutableStateOf(false) }
+    val imAuswahl = auswahl.isNotEmpty() || ladeModus
+    fun auswahlEnde() { auswahl.clear(); ladeModus = false }
     var menueFuer by remember { mutableStateOf<Eintrag?>(null) }
     var umbenennen by remember { mutableStateOf<Eintrag?>(null) }
     var neuerOrdner by remember { mutableStateOf(false) }
@@ -111,7 +115,7 @@ fun DateiBildschirm(
     val autoRaster = dateien.isNotEmpty() && dateien.count { it.art == Art.BILD || it.art == Art.VIDEO } * 10 >= dateien.size * 6
     val raster = rasterWahl ?: autoRaster
 
-    BackHandler(enabled = auswahl.isNotEmpty()) { auswahl.clear() }
+    BackHandler(enabled = imAuswahl) { auswahlEnde() }
 
     fun ausfuehren(text: String, block: suspend () -> Unit) {
         scope.launch {
@@ -165,12 +169,23 @@ fun DateiBildschirm(
         }
     }
 
+    /** HiDrive-Dateien (auch mehrere) in den Download-Ordner des Handys laden. */
+    fun herunterladen(l: List<Eintrag>) {
+        auswahlEnde()
+        if (android.os.Build.VERSION.SDK_INT >= 33) hinweisErlaubnis.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        val arbeiter = Aktionen(ctx.applicationContext)
+        Uebertragung.starten(ctx, if (l.size == 1) "Wird gespeichert …" else "${l.size} Einträge werden gespeichert …") { fort ->
+            arbeiter.uebertragen(l, Quelle.HANDY, app.schiefer.files.data.Handy.downloads.absolutePath, false, fort)
+            "In Downloads gespeichert"
+        }
+    }
+
     fun loeschen(l: List<Eintrag>) {
         scope.launch {
             arbeit = "Wird gelöscht …"
             try {
                 val weg = aktionen.loeschen(l)
-                arbeit = null; auswahl.clear(); neu++
+                arbeit = null; auswahlEnde(); neu++
                 val r = snackbar.showSnackbar(
                     if (weg.size == 1) "In den Papierkorb verschoben" else "${weg.size} Einträge in den Papierkorb verschoben",
                     actionLabel = "Rückgängig", duration = SnackbarDuration.Long)
@@ -187,17 +202,26 @@ fun DateiBildschirm(
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            if (scanZiel != null && auswahl.isEmpty()) ScanKnopf(scanZiel) { m -> neu++; scope.launch { snackbar.showSnackbar(m) } }
+            if (scanZiel != null && !imAuswahl) ScanKnopf(scanZiel) { m -> neu++; scope.launch { snackbar.showSnackbar(m) } }
         },
         topBar = {
-            if (auswahl.isNotEmpty()) {
+            if (imAuswahl) {
                 Box { TopAppBar(
-                    title = { Text("${auswahl.size} ausgewählt", fontWeight = FontWeight.Bold) },
-                    navigationIcon = { IconButton(onClick = { auswahl.clear() }) { Icon(Icons.Outlined.Close, "Auswahl beenden") } },
-                    actions = { TextButton(onClick = { auswahl.clear(); auswahl.addAll(liste.map { it.schluessel }) }) { Text("Alle", color = Color.White) } },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent, titleContentColor = Color.White, navigationIconContentColor = Color.White),
+                    title = { Text(if (auswahl.isEmpty()) "Dateien wählen" else "${auswahl.size} ausgewählt", fontWeight = FontWeight.Bold) },
+                    navigationIcon = { IconButton(onClick = { auswahlEnde() }) { Icon(Icons.Outlined.Close, "Auswahl beenden") } },
+                    actions = {
+                        val laden = ausgewaehlt.filter { it.quelle == Quelle.HIDRIVE }
+                        if (laden.isNotEmpty()) IconButton(onClick = { herunterladen(laden) }) { Icon(Icons.Outlined.Download, "Herunterladen") }
+                        TextButton(onClick = { auswahl.clear(); auswahl.addAll(liste.map { it.schluessel }) }) { Text("Alle", color = Color.White) }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent, titleContentColor = Color.White, navigationIconContentColor = Color.White, actionIconContentColor = Color.White),
                 ) }
             } else Kopf(titel, zurueck) {
+                // Herunterladen ohne Umweg über die Vorschau: öffnet die Auswahl, oben dann der Download-Knopf.
+                if (dateien.any { it.quelle == Quelle.HIDRIVE }) IconButton(onClick = {
+                    ladeModus = true
+                    scope.launch { snackbar.showSnackbar("Dateien antippen, dann oben auf Herunterladen") }
+                }) { Icon(Icons.Outlined.Download, "Herunterladen") }
                 if (dateien.isNotEmpty()) IconButton(onClick = { rasterWahl = !raster }) {
                     Icon(if (raster) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView, if (raster) "Als Liste" else "Als Raster")
                 }
@@ -246,15 +270,15 @@ fun DateiBildschirm(
                     items(liste, key = { it.schluessel }) { e ->
                         val an = e.schluessel in auswahl
                         Kachel(e, an,
-                            tippen = { if (auswahl.isNotEmpty()) { if (an) auswahl.remove(e.schluessel) else auswahl.add(e.schluessel) } else oeffnen(e) },
+                            tippen = { if (imAuswahl) { if (an) auswahl.remove(e.schluessel) else auswahl.add(e.schluessel) } else oeffnen(e) },
                             lange = { if (!an) auswahl.add(e.schluessel) })
                     }
                 }
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)) {
                     items(liste, key = { it.schluessel }) { e ->
                         val an = e.schluessel in auswahl
-                        Zeile(e, an, auswahl.isNotEmpty(),
-                            tippen = { if (auswahl.isNotEmpty()) { if (an) auswahl.remove(e.schluessel) else auswahl.add(e.schluessel) } else oeffnen(e) },
+                        Zeile(e, an, imAuswahl,
+                            tippen = { if (imAuswahl) { if (an) auswahl.remove(e.schluessel) else auswahl.add(e.schluessel) } else oeffnen(e) },
                             lange = { if (!an) auswahl.add(e.schluessel) },
                             menue = { menueFuer = e }, zusatz = zusatz(e), ordnerNr = ordnerNr[e.schluessel] ?: -1)
                     }
@@ -310,7 +334,7 @@ fun DateiBildschirm(
     zielFuer?.let { (l, verschieben) ->
         ZielWahl(verschieben, abbrechen = { zielFuer = null }) { q, pfad ->
             zielFuer = null
-            auswahl.clear()
+            auswahlEnde()
             if (android.os.Build.VERSION.SDK_INT >= 33) hinweisErlaubnis.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             val arbeiter = Aktionen(ctx.applicationContext)
             Uebertragung.starten(ctx, if (verschieben) "Wird verschoben …" else "Wird kopiert …") { fort ->
