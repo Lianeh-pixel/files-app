@@ -53,18 +53,20 @@ fun OrdnerBildschirm(quelle: Quelle, pfad: String, zurueck: () -> Unit, oeffnen:
         ordnerOeffnen = oeffnen,
         neuerOrdnerIn = quelle to pfad,
         sortierbar = true,
-        oben = {
+        // Pfadzeile unten am Bildschirmrand (Lias Wunsch 16.12.), im Dunkeln milchig, im Hellen auf hellem Grau.
+        unten = {
             val anzeige = if (quelle == Quelle.HANDY) "Handy" + pfad.removePrefix(Handy.wurzel.absolutePath) else "HiDrive" + pfad
-            Row(Modifier.padding(horizontal = 12.dp).padding(bottom = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                .background(Color.White.copy(alpha = 0.16f)).padding(horizontal = 14.dp, vertical = 9.dp),
+            val schrift = if (Farbe.dunkel) Color.White else Farbe.Text2
+            Row(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                .background(if (Farbe.dunkel) Color.White.copy(alpha = 0.10f) else Farbe.Hell).padding(horizontal = 14.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (quelle == Quelle.HIDRIVE) Icons.Outlined.Cloud else Icons.Outlined.PhoneAndroid, null,
-                    tint = Color.White, modifier = Modifier.size(16.dp))
+                    tint = schrift, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(anzeige.trimEnd('/').replace("/", " › "), fontSize = 12.5.sp, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+                Text(anzeige.trimEnd('/').replace("/", " › "), fontSize = 12.5.sp, color = schrift, maxLines = 1, modifier = Modifier.weight(1f))
                 if (abgeglichen) {
-                    Icon(Icons.Outlined.Sync, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(14.dp))
-                    Text(" abgeglichen", fontSize = 12.5.sp, color = Color.White.copy(alpha = 0.85f))
+                    Icon(Icons.Outlined.Sync, null, tint = schrift.copy(alpha = 0.85f), modifier = Modifier.size(14.dp))
+                    Text(" abgeglichen", fontSize = 12.5.sp, color = schrift.copy(alpha = 0.85f))
                 }
             }
         },

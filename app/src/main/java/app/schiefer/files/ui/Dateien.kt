@@ -57,6 +57,8 @@ fun DateiBildschirm(
     ordnerOeffnen: (Eintrag) -> Unit,
     neuerOrdnerIn: Pair<Quelle, String>? = null,
     oben: @Composable () -> Unit = {},
+    /** Leiste am unteren Rand (z. B. die Pfadzeile), über der Navigationsleiste. */
+    unten: @Composable () -> Unit = {},
     leerText: String = "Dieser Ordner ist leer",
     zusatz: (Eintrag) -> String? = { null },
     aktiv: Boolean = true,
@@ -220,15 +222,16 @@ fun DateiBildschirm(
                 kopieren = { zielFuer = ausgewaehlt to false },
                 verschieben = { zielFuer = ausgewaehlt to true },
                 loeschen = { loeschen(ausgewaehlt) },
-            ) else uebertragung?.let { u ->
-                Surface(color = Farbe.Flaeche, shadowElevation = 8.dp) {
+            ) else {
+                val u = uebertragung
+                if (u != null) Surface(color = Farbe.Flaeche, shadowElevation = 8.dp) {
                     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Text(u.text + if (u.anteil >= 0f) " ${(u.anteil * 100).toInt()} %" else "", fontSize = 13.sp, color = Farbe.Text)
                         Spacer(Modifier.height(6.dp))
                         if (u.anteil >= 0f) LinearProgressIndicator(progress = { u.anteil }, Modifier.fillMaxWidth(), color = Farbe.Akzent)
                         else LinearProgressIndicator(Modifier.fillMaxWidth(), color = Farbe.Akzent)
                     }
-                }
+                } else Box(Modifier.navigationBarsPadding()) { unten() }
             }
         },
     ) { innen ->
