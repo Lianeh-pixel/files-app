@@ -2,6 +2,8 @@ package app.schiefer.files.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -26,8 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.schiefer.files.data.Aktionen
 import app.schiefer.files.data.Eintrag
 import app.schiefer.files.data.Format
@@ -41,27 +41,43 @@ fun BildBetrachter(bilder: List<Eintrag>, start: Int, schliessen: () -> Unit, te
     val seiten = rememberPagerState(initialPage = start.coerceIn(0, bilder.lastIndex)) { bilder.size }
     var gezoomt by remember { mutableStateOf(false) }
     var leiste by remember { mutableStateOf(true) }
-    Dialog(onDismissRequest = schliessen, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        GanzerBildschirm()
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // Im selben Fenster wie die App (kein eigenes Dialogfenster), damit z. B. die HiDrive-Ordnerwahl davor erscheint
+    // und der Hintergrund bis hinter Status- und Navigationsleiste reicht.
+    Vollbild(zurueck = schliessen) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF1F2B2D)).federSchimmer(360.dp)) {
             HorizontalPager(seiten, Modifier.fillMaxSize(), userScrollEnabled = !gezoomt, beyondViewportPageCount = 1) { i ->
                 Seite(bilder[i], aktiv = seiten.currentPage == i, zoom = { if (seiten.currentPage == i) gezoomt = it }, tipp = { leiste = !leiste })
             }
             if (leiste) {
                 val e = bilder[seiten.currentPage]
-                Row(Modifier.fillMaxWidth().background(Color(0x99000000)).statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
+                // Oben nur Name und Datum.
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = schliessen) { Icon(Icons.Outlined.Close, "Schließen", tint = Color.White) }
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text(e.name, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${seiten.currentPage + 1} von ${bilder.size} · ${Format.zeit(e.geaendert)}", color = Color(0xFFCCCCCC), fontSize = 11.5.sp)
+                        Text("${seiten.currentPage + 1} von ${bilder.size} · ${Format.zeit(e.geaendert)}", color = Color.White.copy(alpha = 0.75f), fontSize = 11.5.sp)
                     }
-                    IconButton(onClick = { speichern(e) }) { Icon(Icons.Outlined.Download, "Speichern", tint = Color.White) }
-                    IconButton(onClick = { teilen(e) }) { Icon(Icons.Outlined.Share, "Teilen", tint = Color.White) }
-                    IconButton(onClick = { extern(e) }) { Icon(Icons.AutoMirrored.Outlined.OpenInNew, "Mit anderer App öffnen", tint = Color.White) }
+                }
+                // Knöpfe beschriftet unten, mit dem Daumen gut erreichbar.
+                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly) {
+                    BildKnopf(Icons.Outlined.Download, "Speichern") { speichern(e) }
+                    BildKnopf(Icons.Outlined.Share, "Teilen") { teilen(e) }
+                    BildKnopf(Icons.AutoMirrored.Outlined.OpenInNew, "Öffnen mit") { extern(e) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BildKnopf(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, klick: () -> Unit) {
+    Column(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable(onClick = klick)
+        .padding(horizontal = 16.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, text, tint = Color.White, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(text, color = Color.White, fontSize = 12.sp)
     }
 }
 
