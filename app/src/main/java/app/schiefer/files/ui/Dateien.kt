@@ -87,6 +87,7 @@ fun DateiBildschirm(
     var rasterWahl by remember { mutableStateOf<Boolean?>(null) }
     var teilbar by remember { mutableStateOf<Teilbar?>(null) }
     var teilEintraege by remember { mutableStateOf<List<Eintrag>>(emptyList()) }
+    var nachHiDrive by remember { mutableStateOf<List<Eintrag>?>(null) }
 
     LaunchedEffect(ladeSchluessel, neu, aktiv) {
         if (!aktiv) return@LaunchedEffect
@@ -362,8 +363,21 @@ fun DateiBildschirm(
     }
 
     teilbar?.let { t ->
-        val hd = sp.hidrive.collectAsState().value != null && teilEintraege.any { it.quelle == Quelle.HANDY }
-        TeilenBlatt(t, inHiDrive = if (hd) ({ zielFuer = teilEintraege.filter { it.quelle == Quelle.HANDY } to false }) else null) { teilbar = null }
+        val hd = sp.hidrive.collectAsState().value != null
+        TeilenBlatt(t, inHiDrive = if (hd) ({ nachHiDrive = teilEintraege }) else null) { teilbar = null }
+    }
+
+    // „HiDrive“ im Teilen-Fenster: direkt einen HiDrive-Ordner wählen und dorthin kopieren.
+    nachHiDrive?.let { l ->
+        ZielWahl(false, abbrechen = { nachHiDrive = null }, titel = "Nach HiDrive kopieren", start = Quelle.HIDRIVE) { q, pfad ->
+            nachHiDrive = null
+            if (android.os.Build.VERSION.SDK_INT >= 33) hinweisErlaubnis.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            val arbeiter = Aktionen(ctx.applicationContext)
+            Uebertragung.starten(ctx, "Wird nach HiDrive kopiert …") { fort ->
+                arbeiter.uebertragen(l, q, pfad, false, fort)
+                "Nach HiDrive kopiert"
+            }
+        }
     }
 
     arbeit?.let { text ->
