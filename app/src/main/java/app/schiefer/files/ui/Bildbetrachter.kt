@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -44,28 +45,26 @@ fun BildBetrachter(bilder: List<Eintrag>, start: Int, schliessen: () -> Unit, te
     // Im selben Fenster wie die App (kein eigenes Dialogfenster), damit z. B. die HiDrive-Ordnerwahl davor erscheint
     // und der Hintergrund bis hinter Status- und Navigationsleiste reicht.
     Vollbild(zurueck = schliessen) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF1F2B2D)).federSchimmer(360.dp)) {
-            HorizontalPager(seiten, Modifier.fillMaxSize(), userScrollEnabled = !gezoomt, beyondViewportPageCount = 1) { i ->
+        // Kopf oben, Bild in der Mitte, Knöpfe unten: nichts überdeckt das Bild.
+        // Antippen blendet Kopf und Knöpfe aus, dann nutzt das Bild den ganzen Bildschirm.
+        Column(Modifier.fillMaxSize().background(Color(0xFF1F2B2D)).federSchimmer(360.dp)) {
+            val e = bilder[seiten.currentPage]
+            if (leiste) Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = schliessen) { Icon(Icons.Outlined.Close, "Schließen", tint = Color.White) }
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(e.name, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${seiten.currentPage + 1} von ${bilder.size} · ${Format.zeit(e.geaendert)}", color = Color.White.copy(alpha = 0.75f), fontSize = 11.5.sp)
+                }
+            }
+            HorizontalPager(seiten, Modifier.fillMaxWidth().weight(1f).clipToBounds(), userScrollEnabled = !gezoomt, beyondViewportPageCount = 1) { i ->
                 Seite(bilder[i], aktiv = seiten.currentPage == i, zoom = { if (seiten.currentPage == i) gezoomt = it }, tipp = { leiste = !leiste })
             }
-            if (leiste) {
-                val e = bilder[seiten.currentPage]
-                // Oben nur Name und Datum.
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = schliessen) { Icon(Icons.Outlined.Close, "Schließen", tint = Color.White) }
-                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(e.name, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${seiten.currentPage + 1} von ${bilder.size} · ${Format.zeit(e.geaendert)}", color = Color.White.copy(alpha = 0.75f), fontSize = 11.5.sp)
-                    }
-                }
-                // Knöpfe beschriftet unten, mit dem Daumen gut erreichbar.
-                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly) {
-                    BildKnopf(Icons.Outlined.Download, "Speichern") { speichern(e) }
-                    BildKnopf(Icons.Outlined.Share, "Teilen") { teilen(e) }
-                    BildKnopf(Icons.AutoMirrored.Outlined.OpenInNew, "Öffnen mit") { extern(e) }
-                }
+            if (leiste) Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly) {
+                BildKnopf(Icons.Outlined.Download, "Speichern") { speichern(e) }
+                BildKnopf(Icons.Outlined.Share, "Teilen") { teilen(e) }
+                BildKnopf(Icons.AutoMirrored.Outlined.OpenInNew, "Öffnen mit") { extern(e) }
             }
         }
     }
