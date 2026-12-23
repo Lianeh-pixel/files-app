@@ -362,9 +362,10 @@ fun DateiBildschirm(
             })
     }
 
+    // Die Bildansicht ist ein eigenes Fenster; sie wird geschlossen, damit die HiDrive-Ordnerwahl vorne erscheint.
     teilbar?.let { t ->
         val hd = sp.hidrive.collectAsState().value != null
-        TeilenBlatt(t, inHiDrive = if (hd) ({ nachHiDrive = teilEintraege }) else null) { teilbar = null }
+        TeilenBlatt(t, inHiDrive = if (hd) ({ bildAn = null; nachHiDrive = teilEintraege }) else null) { teilbar = null }
     }
 
     // „HiDrive“ im Teilen-Fenster: direkt einen HiDrive-Ordner wählen und dorthin kopieren.
