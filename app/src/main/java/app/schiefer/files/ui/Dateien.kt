@@ -86,6 +86,8 @@ fun DateiBildschirm(
     var fortschritt by remember { mutableFloatStateOf(-1f) }
     var rasterWahl by remember { mutableStateOf<Boolean?>(null) }
     var teilbar by remember { mutableStateOf<Teilbar?>(null) }
+    var teilEintraege by remember { mutableStateOf<List<Eintrag>>(emptyList()) }
+    var nachHiDrive by remember { mutableStateOf<List<Eintrag>?>(null) }
 
     LaunchedEffect(ladeSchluessel, neu, aktiv) {
         if (!aktiv) return@LaunchedEffect
@@ -162,6 +164,7 @@ fun DateiBildschirm(
                 arbeit = null
                 val mime = if (nurDateien.size == 1) nurDateien[0].mime else "*/*"
                 teilbar = Teilbar(files.map { uriFuer(ctx, it) }, files, mime)
+                teilEintraege = nurDateien
             } catch (x: Exception) { if (x is kotlinx.coroutines.CancellationException) throw x; arbeit = null; snackbar.showSnackbar(x.message ?: "Teilen hat nicht geklappt.") }
         }
     }
@@ -359,7 +362,23 @@ fun DateiBildschirm(
             })
     }
 
-    teilbar?.let { t -> TeilenBlatt(t) { teilbar = null } }
+    teilbar?.let { t ->
+        val hd = sp.hidrive.collectAsState().value != null
+        TeilenBlatt(t, inHiDrive = if (hd) ({ nachHiDrive = teilEintraege }) else null) { teilbar = null }
+    }
+
+    // „HiDrive“ im Teilen-Fenster: direkt einen HiDrive-Ordner wählen und dorthin kopieren.
+    nachHiDrive?.let { l ->
+        ZielWahl(false, abbrechen = { nachHiDrive = null }, titel = "Nach HiDrive kopieren", start = Quelle.HIDRIVE) { q, pfad ->
+            nachHiDrive = null
+            if (android.os.Build.VERSION.SDK_INT >= 33) hinweisErlaubnis.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            val arbeiter = Aktionen(ctx.applicationContext)
+            Uebertragung.starten(ctx, "Wird nach HiDrive kopiert …") { fort ->
+                arbeiter.uebertragen(l, q, pfad, false, fort)
+                "Nach HiDrive kopiert"
+            }
+        }
+    }
 
     arbeit?.let { text ->
         AlertDialog(onDismissRequest = {}, confirmButton = {}, containerColor = Farbe.Flaeche, text = {

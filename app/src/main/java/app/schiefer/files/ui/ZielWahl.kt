@@ -30,12 +30,13 @@ import kotlinx.coroutines.launch
 
 /** Auswahl eines Zielordners auf dem Handy oder auf HiDrive. */
 @Composable
-fun ZielWahl(verschieben: Boolean, abbrechen: () -> Unit, titel: String? = null, knopf: String? = null, gewaehlt: (Quelle, String) -> Unit) {
+fun ZielWahl(verschieben: Boolean, abbrechen: () -> Unit, titel: String? = null, knopf: String? = null, start: Quelle? = null, gewaehlt: (Quelle, String) -> Unit) {
     val ctx = LocalContext.current
     val aktionen = remember { Aktionen(ctx) }
     val angemeldet = Speicher.von(ctx).hidrive.collectAsState().value != null
-    var quelle by remember { mutableStateOf<Quelle?>(null) }
-    var pfad by remember { mutableStateOf("") }
+    // start: direkt in HiDrive (oder auf dem Handy) beginnen, ohne erst den Speicherort zu wählen.
+    var quelle by remember { mutableStateOf(start) }
+    var pfad by remember { mutableStateOf(when (start) { Quelle.HIDRIVE -> "/"; Quelle.HANDY -> Handy.wurzel.absolutePath; null -> "" }) }
     var ordner by remember { mutableStateOf<List<Eintrag>?>(null) }
     var fehler by remember { mutableStateOf<String?>(null) }
     var neu by remember { mutableIntStateOf(0) }

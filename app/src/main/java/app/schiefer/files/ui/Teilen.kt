@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -64,13 +65,18 @@ object TeilenZiele {
 
     fun finden(ctx: Context, intent: Intent): List<Ziel> {
         val pm = ctx.packageManager
-        val treffer = pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        // Ohne MATCH_DEFAULT_ONLY: manche Apps (z. B. HiDrive) melden ihr Teilen-Ziel ohne DEFAULT-Kategorie.
+        // Zusätzlich mit allgemeinem Typ suchen, falls eine App nur bestimmte Typen meldet.
+        val anfragen = listOf(intent, Intent(intent).setType("*/*"))
+        val treffer = anfragen.flatMap { pm.queryIntentActivities(it, 0) }
             .map { it.activityInfo.packageName }.distinct().filter { it != ctx.packageName }
-        return gruppen.flatMap { passt -> treffer.filter(passt).sorted() }.distinct().map { p ->
-            val info = runCatching { pm.getApplicationInfo(p, 0) }.getOrNull()
-            Ziel(p, info?.let { pm.getApplicationLabel(it).toString() } ?: p,
-                runCatching { pm.getApplicationIcon(p).toBitmap(96, 96).asImageBitmap() }.getOrNull())
+        val name = treffer.associateWith { p ->
+            runCatching { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() }.getOrDefault(p)
         }
+        return gruppen.flatMap { passt -> treffer.filter { passt(it.lowercase()) || passt(name.getValue(it).lowercase()) }.sorted() }
+            .distinct().map { p ->
+                Ziel(p, name.getValue(p), runCatching { pm.getApplicationIcon(p).toBitmap(96, 96).asImageBitmap() }.getOrNull())
+            }
     }
 }
 
@@ -88,7 +94,7 @@ class Teilbar(val uris: List<Uri>, val dateien: List<File>, val mime: String)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun TeilenBlatt(t: Teilbar, schliessen: () -> Unit) {
+fun TeilenBlatt(t: Teilbar, inHiDrive: (() -> Unit)? = null, schliessen: () -> Unit) {
     val ctx = LocalContext.current
     val intent = remember(t) { teilenIntent(t.uris, t.mime) }
     val ziele = remember(t) { TeilenZiele.finden(ctx, intent) }
@@ -108,11 +114,14 @@ fun TeilenBlatt(t: Teilbar, schliessen: () -> Unit) {
             ziele.forEach { z ->
                 TeilenKnopf(z.name, bild = z.symbol) { starten(Intent(intent).setPackage(z.paket)) }
             }
+            // Findet sich die HiDrive-App nicht, lädt Files selbst nach HiDrive hoch (Zielordner wählen).
+            if (inHiDrive != null && ziele.none { it.name.contains("hidrive", ignoreCase = true) })
+                TeilenKnopf("HiDrive", symbol = Icons.Outlined.Cloud) { schliessen(); inHiDrive() }
             if (druckbar) TeilenKnopf("Drucken", symbol = Icons.Outlined.Print) {
                 schliessen(); drucken(ctx, t.dateien[0], t.mime)
             }
         }
-        if (ziele.isEmpty() && !druckbar)
+        if (ziele.isEmpty() && !druckbar && inHiDrive == null)
             Text("Keine der üblichen Apps gefunden.", color = Farbe.Gedaempft, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 22.dp))
         Spacer(Modifier.height(10.dp))
         HorizontalDivider(color = Farbe.Linie)
