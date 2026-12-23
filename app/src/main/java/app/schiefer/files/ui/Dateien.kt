@@ -1,7 +1,6 @@
 package app.schiefer.files.ui
 
 import android.content.ActivityNotFoundException
-import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -86,6 +85,7 @@ fun DateiBildschirm(
     var arbeit by remember { mutableStateOf<String?>(null) }
     var fortschritt by remember { mutableFloatStateOf(-1f) }
     var rasterWahl by remember { mutableStateOf<Boolean?>(null) }
+    var teilbar by remember { mutableStateOf<Teilbar?>(null) }
 
     LaunchedEffect(ladeSchluessel, neu, aktiv) {
         if (!aktiv) return@LaunchedEffect
@@ -158,13 +158,10 @@ fun DateiBildschirm(
         scope.launch {
             try {
                 arbeit = "Wird vorbereitet …"
-                val uris = ArrayList(nurDateien.map { uriFuer(ctx, aktionen.lokaleDatei(it)) })
+                val files = nurDateien.map { aktionen.lokaleDatei(it) }
                 arbeit = null
-                val i = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0]).setType(nurDateien[0].mime)
-                else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).setType("*/*")
-                i.clipData = ClipData.newRawUri("", uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                ctx.startActivity(Intent.createChooser(i, "Teilen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                val mime = if (nurDateien.size == 1) nurDateien[0].mime else "*/*"
+                teilbar = Teilbar(files.map { uriFuer(ctx, it) }, files, mime)
             } catch (x: Exception) { if (x is kotlinx.coroutines.CancellationException) throw x; arbeit = null; snackbar.showSnackbar(x.message ?: "Teilen hat nicht geklappt.") }
         }
     }
@@ -361,6 +358,8 @@ fun DateiBildschirm(
                 }
             })
     }
+
+    teilbar?.let { t -> TeilenBlatt(t) { teilbar = null } }
 
     arbeit?.let { text ->
         AlertDialog(onDismissRequest = {}, confirmButton = {}, containerColor = Farbe.Flaeche, text = {
