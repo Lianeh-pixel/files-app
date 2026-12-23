@@ -69,5 +69,6 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-video:2.7.0")
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.print:print:1.0.0")
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
 }
