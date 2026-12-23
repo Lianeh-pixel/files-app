@@ -24,6 +24,8 @@
             <action android:name="android.intent.action.SEND_MULTIPLE" />
             <data android:mimeType="*/*" />
         </intent>
+        <!-- HiDrive direkt, falls sein Teilen-Ziel nicht über die Absichten oben sichtbar ist. -->
+        <package android:name="com.strato.hidrive" />
     </queries>
 
     <application
