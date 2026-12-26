@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Suchfeld liegt genau über dem Widget (Position kommt aus SucheActivity) -->
+<app.schiefer.files.suche.Huelle xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hintergrund"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#661C191D">
+    <LinearLayout
+        android:id="@+id/balken"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@drawable/suche_leiste"
+        android:clickable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp">
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/suche_lupe"
+            android:contentDescription="Suchen" />
+        <EditText
+            android:id="@+id/feld"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:background="@null"
+            android:hint=""
+            android:imeOptions="actionSearch|flagNoExtractUi"
+            android:inputType="textUri"
+            android:singleLine="true"
+            android:textColor="#FFFFFF"
+            android:textCursorDrawable="@drawable/suche_cursor"
+            android:textSize="17sp" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/hinweis"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/suche_panel"
+        android:padding="18dp"
+        android:text="Damit die Leiste ohne App-Start aufgeht: hier tippen und für Files „Über anderen Apps einblenden“ erlauben."
+        android:textColor="#EEF3F2"
+        android:textSize="15sp"
+        android:visibility="gone" />
+</app.schiefer.files.suche.Huelle>

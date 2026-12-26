@@ -6,6 +6,17 @@
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowBackground">@color/hintergrund</item>
     </style>
+    <!-- Suchfeld der Suchleiste (Widget), solange die Einblendung nicht erlaubt ist -->
+    <style name="Theme.Files.Suche" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowEnterTransition">@null</item>
+        <item name="android:windowExitTransition">@null</item>
+        <item name="android:colorAccent">#5CC3C7</item>
+    </style>
     <color name="hintergrund">#F4F6F7</color>
     <color name="schiefer">#4A6274</color>
 </resources>
