@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wie die Symbole auf Lias Startbildschirm: #1C191D, deckend -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF1C191D" />
+    <corners android:radius="28dp" />
+</shape>

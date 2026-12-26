@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+    <!-- Suchleiste: Suchfeld direkt über dem Startbildschirm -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Eigenes Teilen-Fenster: Apps finden, die Dateien empfangen (WhatsApp, HiDrive, Signal, Mail). -->
     <queries>
@@ -26,6 +28,12 @@
         </intent>
         <!-- HiDrive direkt, falls sein Teilen-Ziel nicht über die Absichten oben sichtbar ist. -->
         <package android:name="com.strato.hidrive" />
+        <!-- Suchleiste: Ergebnisse in Firefox, sonst im Standard-Browser. -->
+        <package android:name="org.mozilla.firefox" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <application
@@ -86,6 +94,30 @@
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
+
+        <!-- Suchleiste (Widget). Eigener Prozess: so startet ein Tipp nur das Suchfeld
+             und nicht erst die ganze Dateien-App. Kein eigenes App-Symbol. -->
+        <activity
+            android:name=".suche.SucheActivity"
+            android:process=":suche"
+            android:exported="false"
+            android:theme="@style/Theme.Files.Suche"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+        <receiver
+            android:name=".suche.SuchleisteWidget"
+            android:process=":suche"
+            android:exported="false"
+            android:label="Suchleiste">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/suchleiste_info" />
+        </receiver>
 
     </application>
 </manifest>

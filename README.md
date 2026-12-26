@@ -7,6 +7,7 @@ Ohne Werbung, ohne Tracking, auf Deutsch.
 - Systemordner, Alarme, Klingel- und Benachrichtigungstöne sind ausgeblendet
 - HiDrive: direkter Zugriff auf alle Ordner plus Abgleich ausgewählter Ordner (Handy-Ordner „HiDrive“), bei Konflikten bleiben beide Fassungen erhalten
 - Papierkorb (30 Tage) mit „Rückgängig“
+- Suchleiste als Widget für den Startbildschirm: öffnet Google-Ergebnisse in Firefox, ohne Vorschläge und Verlauf (Erlaubnis „Über anderen Apps einblenden“ nötig)
 
 Gebaut wird die APK über GitHub Actions („APK bauen“). Bibliotheken: AndroidX/Jetpack Compose, OkHttp, Coil (alle Apache-2.0).
 Zugangsdaten werden nur verschlüsselt auf dem Handy gespeichert, nie im Code.
