@@ -67,6 +67,7 @@ fun OrdnerAnpassen(name: String, schliessen: () -> Unit) {
     val sp = Speicher.von(LocalContext.current)
     val symbole by sp.symbole.collectAsState()
     val ausgeblendet by sp.ausgeblendet.collectAsState()
+    val abgleich by sp.abgleich.collectAsState()
     val aktuell = symbole[name] ?: ("ordner" to 5)
     ModalBottomSheet(onDismissRequest = schliessen, containerColor = Farbe.Flaeche) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -78,7 +79,8 @@ fun OrdnerAnpassen(name: String, schliessen: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Text(name, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
             }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Farbe.Hintergrund).padding(horizontal = 14.dp, vertical = 4.dp),
+            // Nicht ausgewählte Ordner stehen ohnehin nicht auf der Startseite.
+            if (name in abgleich) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Farbe.Hintergrund).padding(horizontal = 14.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("Auf der Startseite zeigen", fontSize = 14.5.sp, modifier = Modifier.weight(1f))
                 Switch(name !in ausgeblendet, { sp.startseiteSetzen(name, it) },

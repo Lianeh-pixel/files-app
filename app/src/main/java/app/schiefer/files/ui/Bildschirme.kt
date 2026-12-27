@@ -429,7 +429,7 @@ fun EinstellungenBildschirm(zurueck: () -> Unit) {
                         }
                     }
                 }
-                Text("Ausgewählte Ordner sind auch offline verfügbar.",
+                Text("Ausgewählte Ordner stehen auf der Startseite und sind auch offline verfügbar.",
                     fontSize = 12.5.sp, color = Farbe.Text2, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
                 when (val o = ordner) {
                     null -> Laden()
@@ -443,13 +443,17 @@ fun EinstellungenBildschirm(zurueck: () -> Unit) {
                                 Spacer(Modifier.width(10.dp))
                                 Column {
                                     Text(e.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    Text(if (e.name in ausgeblendet) "Auf Startseite ausgeblendet · anpassen" else "Symbol und Startseite anpassen",
+                                    Text(when {
+                                        !ein -> "Symbol anpassen"
+                                        e.name in ausgeblendet -> "Auf Startseite ausgeblendet · anpassen"
+                                        else -> "Symbol und Startseite anpassen"
+                                    },
                                         fontSize = 11.sp, color = Farbe.Gedaempft)
                                 }
                             }
                             Switch(ein, { an ->
                                 sp.abgleichOrdner = if (an) abgleich + e.name else abgleich - e.name
-                                if (!an) Abgleich.vergessen(ctx, e.name)
+                                if (an) sp.startseiteSetzen(e.name, true) else Abgleich.vergessen(ctx, e.name)
                                 Abgleich.jetzt(ctx)
                             }, colors = SwitchDefaults.colors(checkedTrackColor = Farbe.Schiefer2, checkedThumbColor = Color.White))
                         }
