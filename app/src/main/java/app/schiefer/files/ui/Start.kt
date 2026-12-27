@@ -29,6 +29,7 @@ import app.schiefer.files.data.Format
 import app.schiefer.files.data.Handy
 import app.schiefer.files.data.Kategorie
 import app.schiefer.files.data.Papierkorb
+import app.schiefer.files.data.Quelle
 import app.schiefer.files.data.Speicher
 import app.schiefer.files.sync.Abgleich
 import kotlinx.coroutines.Dispatchers
@@ -129,12 +130,20 @@ fun StartBildschirm(ziel: Ziel, aufruf: Int) {
                 Abschnitt(Icons.Outlined.StarOutline, "Favoriten")
                 sp.favoritenEintraege().forEach { f ->
                     Zeile(f, false, false, tippen = { ziel.ordner(f) }, lange = {}, menue = null,
-                        zusatz = if (f.quelle == app.schiefer.files.data.Quelle.HIDRIVE) "HiDrive" else "Handy")
+                        zusatz = if (f.quelle == Quelle.HIDRIVE) "HiDrive" else "Handy")
                 }
             }
 
             // Zeile 2: HiDrive
-            Abschnitt(Icons.Outlined.Cloud, "HiDrive")
+            // Nur ausgewählte Ordner stehen hier; ein Tipp auf die Überschrift öffnet alle.
+            if (h == null) Abschnitt(Icons.Outlined.Cloud, "HiDrive")
+            else Box(Modifier.clip(RoundedCornerShape(10.dp))
+                .clickable(onClickLabel = "Alle HiDrive-Ordner öffnen") { ziel.ordner(Eintrag("HiDrive", "/", Quelle.HIDRIVE, true)) }) {
+                Abschnitt(Icons.Outlined.Cloud, "HiDrive") {
+                    Text("Alle Ordner", fontSize = 12.sp, color = Farbe.Gedaempft)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Farbe.Gedaempft, modifier = Modifier.size(20.dp))
+                }
+            }
             when {
                 h == null -> Karte(Icons.Outlined.CloudQueue, "HiDrive verbinden", "Deine HiDrive-Ordner hier anzeigen", ziel.einstellungen)
                 hidriveFehler != null -> Karte(Icons.Outlined.CloudOff, "HiDrive nicht erreichbar", hidriveFehler!!, ziel.einstellungen)
@@ -142,9 +151,11 @@ fun StartBildschirm(ziel: Ziel, aufruf: Int) {
                     CircularProgressIndicator(Modifier.size(26.dp), color = Farbe.Akzent, strokeWidth = 2.5.dp)
                 }
                 else -> {
-                    hidriveOrdner!!.filter { it.name !in ausgeblendet }.chunked(3).forEach { paar ->
+                    val sichtbar = hidriveOrdner!!.filter { it.name in abgleich && it.name !in ausgeblendet }
+                    if (sichtbar.isEmpty()) Karte(Icons.Outlined.Folder, "Ordner auswählen", "In den Einstellungen festlegen, was hier steht", ziel.einstellungen)
+                    sichtbar.chunked(3).forEach { paar ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            paar.forEach { o -> HiDriveOrdner(o, o.name in abgleich, symbole[o.name], Modifier.weight(1f),
+                            paar.forEach { o -> HiDriveOrdner(o, true, symbole[o.name], Modifier.weight(1f),
                                 lange = { anpassen = o.name }) { ziel.ordner(o) } }
                             repeat(3 - paar.size) { Spacer(Modifier.weight(1f)) }
                         }
