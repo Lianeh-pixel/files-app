@@ -48,6 +48,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Abgleich.planen(this)
+        Thread { runCatching { app.schiefer.files.sync.Rueckschreiben.nachholen(applicationContext) } }.start()
         Handy.spiegelVerstecken(this)
         Handy.papierkorbVerstecken(this)
         gesperrt.value = Speicher.von(this).sperre.value

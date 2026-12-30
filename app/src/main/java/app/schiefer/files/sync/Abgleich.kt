@@ -120,6 +120,51 @@ object Abgleich {
         return File(f.parentFile, "${f.nameWithoutExtension} (Konflikt $zeit)$endung")
     }
 
+    private fun oben(pfad: String) = pfad.trimStart('/').substringBefore('/')
+
+    /** Gemerkter Stand einer einzelnen Datei (HiDrive-Pfad). */
+    private fun standVon(ctx: Context, pfad: String): Stand? =
+        ladeStand(standDatei(ctx, oben(pfad)))[pfad.removePrefix("/" + oben(pfad))]
+
+    /**
+     * true, wenn die Handy-Kopie die richtige Fassung zum Lesen ist: Sie enthält noch nicht
+     * hochgeladene Änderungen oder entspricht dem, was gerade auf HiDrive liegt.
+     */
+    fun kopieAktuell(ctx: Context, e: Eintrag, kopie: File): Boolean {
+        if (!kopie.isFile) return false
+        if (e.kennung.isEmpty()) return true
+        val s = standVon(ctx, e.pfad) ?: return kopie.length() == e.groesse
+        return s.lm != kopie.lastModified() || s.ls != kopie.length() || s.rk == e.kennung
+    }
+
+    /**
+     * Lädt eine gerade gespeicherte Datei sofort hoch, ohne auf den Abgleich aller Ordner zu warten.
+     * gelesen = Kennung der HiDrive-Fassung, die die andere App geöffnet hatte.
+     * false: Auf HiDrive liegt etwas anderes als erwartet, dann entscheidet der normale Abgleich.
+     */
+    suspend fun einzeln(ctx: Context, pfad: String, gelesen: String?): Boolean = withContext(Dispatchers.IO) {
+        val h = Speicher.von(ctx).hidrive.value ?: return@withContext false
+        sperre.withLock {
+            val l = lokalerPfad(ctx, pfad)?.takeIf { it.isFile } ?: return@withLock false
+            val standF = standDatei(ctx, oben(pfad))
+            val rel = pfad.removePrefix("/" + oben(pfad))
+            val s = ladeStand(standF)[rel]
+            val lm = l.lastModified(); val ls = l.length()
+            if (s != null && s.lm == lm && s.ls == ls) return@withLock true
+            fun fern() = h.liste(pfad.substringBeforeLast('/')).firstOrNull { it.pfad == pfad }
+            val r = fern()
+            val erwartet = if (r == null) s == null
+                else r.groesse == 0L || r.kennung == s?.rk || r.kennung == gelesen
+            if (!erwartet) return@withLock false
+            h.hochladen(l, pfad)
+            val kennung = runCatching { fern()?.kennung }.getOrNull() ?: ""
+            val stand = ladeStand(standF)
+            stand[rel] = Stand(false, lm, ls, kennung)
+            speichereStand(standF, stand)
+            l.lastModified() == lm && l.length() == ls
+        }
+    }
+
     private fun ordner(ctx: Context, h: HiDrive, name: String) {
         val rWurzel = "/$name"
         val lWurzel = spiegel(name)
@@ -177,8 +222,11 @@ object Abgleich {
                 gemeldet += ziel.absolutePath
             }
             fun hoch(f: File, relPfad: String) {
+                // Zustand VOR dem Hochladen merken: Speichert währenddessen eine App in die
+                // Datei, gilt sie beim nächsten Abgleich weiter als geändert.
+                val lm = f.lastModified(); val ls = f.length()
                 h.hochladen(f, rWurzel + relPfad)
-                stand[relPfad] = Stand(false, f.lastModified(), f.length(), "")
+                stand[relPfad] = Stand(false, lm, ls, "")
                 hochgeladen += relPfad
             }
             when {
@@ -233,6 +281,15 @@ object Abgleich {
         val req = OneTimeWorkRequestBuilder<AbgleichArbeit>().setConstraints(netz(ctx)).build()
         WorkManager.getInstance(ctx).enqueueUniqueWork("abgleich-jetzt", ExistingWorkPolicy.APPEND_OR_REPLACE, req)
     }
+
+    /** Abgleich in einer Minute, falls das sofortige Hochladen einer Datei nicht durchkommt. */
+    fun bald(ctx: Context) {
+        val req = OneTimeWorkRequestBuilder<AbgleichArbeit>().setConstraints(netz(ctx))
+            .setInitialDelay(60, TimeUnit.SECONDS).build()
+        WorkManager.getInstance(ctx).enqueueUniqueWork("abgleich-bald", ExistingWorkPolicy.REPLACE, req)
+    }
+
+    fun baldUnnoetig(ctx: Context) { WorkManager.getInstance(ctx).cancelUniqueWork("abgleich-bald") }
 
     fun statusText(ctx: Context): String {
         val sp = Speicher.von(ctx)

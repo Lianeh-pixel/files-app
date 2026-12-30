@@ -12,9 +12,13 @@ import android.provider.DocumentsProvider
 import app.schiefer.files.R
 import app.schiefer.files.data.Ausblenden
 import app.schiefer.files.data.Eintrag
+import app.schiefer.files.data.Handy
 import app.schiefer.files.data.Quelle
 import app.schiefer.files.data.Speicher
+import app.schiefer.files.data.fehlerText
 import app.schiefer.files.sync.Abgleich
+import app.schiefer.files.sync.Rueckschreiben
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.ConcurrentHashMap
@@ -30,6 +34,8 @@ class HiDriveAuswahl : DocumentsProvider() {
 
     companion object {
         fun authority(ctx: Context) = ctx.packageName + ".hidrive"
+        /** Adresse, über die andere Apps eine HiDrive-Datei lesen und wieder speichern können. */
+        fun adresse(ctx: Context, pfad: String): android.net.Uri = DocumentsContract.buildDocumentUri(authority(ctx), pfad)
         fun wurzelnGeaendert(ctx: Context) {
             runCatching { ctx.contentResolver.notifyChange(DocumentsContract.buildRootsUri(authority(ctx)), null) }
         }
@@ -151,7 +157,7 @@ class HiDriveAuswahl : DocumentsProvider() {
             try { h.ordnerAnlegen(id) } catch (e: Exception) { throw FileNotFoundException(e.message) }
             Abgleich.lokalerPfad(ctx(), id)?.mkdirs()
         } else {
-            val lokal = Abgleich.lokalerPfad(ctx(), id)
+            val lokal = kopie(id)
             if (lokal != null) { lokal.parentFile?.mkdirs(); lokal.createNewFile(); Abgleich.jetzt(ctx()) }
             else {
                 val leer = cacheDatei(id, name).apply { parentFile?.mkdirs(); writeBytes(ByteArray(0)) }
@@ -162,52 +168,91 @@ class HiDriveAuswahl : DocumentsProvider() {
         return id
     }
 
+    /** Handy-Kopie in einem abgeglichenen Ordner; null ohne die Berechtigung „Alle Dateien“. */
+    private fun kopie(id: String): File? = Abgleich.lokalerPfad(ctx(), id)?.takeIf { Handy.zugriffErlaubt() }
+
+    /** Kennung der HiDrive-Fassung, die eine App zuletzt gelesen hat. */
+    private val gelesen = ConcurrentHashMap<String, String>()
+
     override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
-        val schreiben = mode.contains('w')
         val e = eintrag(documentId)
         if (e.ordner) throw FileNotFoundException("Ist ein Ordner")
-        val lokal = Abgleich.lokalerPfad(ctx(), documentId)
+        val lokal = kopie(documentId)
+        if (!mode.contains('w')) return zumLesen(e, lokal, signal)
         val modus = ParcelFileDescriptor.parseMode(mode)
+        val brauchtInhalt = mode.contains('r') || mode.contains('a')
 
-        // Abgeglichener Ordner: direkt in die Handy-Kopie, der Abgleich lädt hoch.
-        if (lokal != null && (schreiben || (lokal.isFile && (e.groesse == 0L || lokal.length() == e.groesse)))) {
-            if (schreiben) {
+        // Abgeglichener Ordner: direkt in die Handy-Kopie und diese gleich hochladen.
+        if (lokal != null) {
+            if (brauchtInhalt && !lokal.isFile) zumLesen(e, lokal, signal).use { alt ->
                 lokal.parentFile?.mkdirs()
-                return ParcelFileDescriptor.open(lokal, modus, haupt) { fehler ->
-                    if (fehler == null) {
-                        bekannt[documentId] = e.copy(groesse = lokal.length(), geaendert = lokal.lastModified())
-                        Abgleich.jetzt(ctx())
-                    }
-                }
+                ParcelFileDescriptor.AutoCloseInputStream(alt).use { ein -> lokal.outputStream().use { ein.copyTo(it) } }
             }
-            return ParcelFileDescriptor.open(lokal, ParcelFileDescriptor.MODE_READ_ONLY)
+            lokal.parentFile?.mkdirs()
+            return ParcelFileDescriptor.open(lokal, modus, haupt) {
+                bekannt[documentId] = e.copy(groesse = lokal.length(), geaendert = lokal.lastModified(), kennung = "")
+                Abgleich.bald(ctx())
+                Thread {
+                    val oben = runCatching { runBlocking { Abgleich.einzeln(ctx(), documentId, gelesen[documentId]) } }.getOrDefault(false)
+                    if (oben) Abgleich.baldUnnoetig(ctx())
+                }.start()
+            }
         }
 
+        // Nicht abgeglichen: in einen Entwurf schreiben, nach dem Schließen auf HiDrive hochladen.
+        if (sp().hidrive.value == null) throw FileNotFoundException("Nicht bei HiDrive angemeldet")
+        val entwurf = Rueckschreiben.entwurf(ctx())
+        try {
+            if (brauchtInhalt) ParcelFileDescriptor.AutoCloseInputStream(zumLesen(e, null, signal)).use { ein ->
+                entwurf.outputStream().use { ein.copyTo(it) }
+            }
+            // Merkmal, an dem man erkennt, ob die App wirklich etwas geschrieben hat.
+            entwurf.setLastModified(1_000_000_000_000L)
+            val vorher = entwurf.lastModified(); val laenge = entwurf.length()
+            return ParcelFileDescriptor.open(entwurf, modus, haupt) { fehler ->
+                val unveraendert = brauchtInhalt && entwurf.lastModified() == vorher && entwurf.length() == laenge
+                if (fehler != null || unveraendert) { entwurf.delete(); return@open }
+                bekannt[documentId] = e.copy(groesse = entwurf.length(), geaendert = entwurf.lastModified(), kennung = "")
+                try { Rueckschreiben.abgeben(ctx(), documentId, entwurf) } catch (x: Exception) {
+                    hinweis("„${e.name}“ konnte nicht gespeichert werden: ${x.message}"); return@open
+                }
+                Thread {
+                    val x = Rueckschreiben.senden(ctx())
+                    if (x == null) gewarnt = false
+                    else if (!gewarnt) {
+                        gewarnt = true
+                        hinweis("„${e.name}“ ist noch nicht auf HiDrive, Files versucht es weiter. ${fehlerText(x)}")
+                    }
+                }.start()
+            }
+        } catch (x: Exception) { entwurf.delete(); throw x }
+    }
+
+    /** Beim automatischen Speichern ohne Internet nicht bei jedem Mal warnen. */
+    @Volatile private var gewarnt = false
+
+    private fun zumLesen(bekannter: Eintrag, lokal: File?, signal: CancellationSignal?): ParcelFileDescriptor {
+        val id = bekannter.pfad
+        Rueckschreiben.oeffnen(ctx(), id)?.let { return it }
+        if (lokal != null && Abgleich.kopieAktuell(ctx(), bekannter, lokal))
+            return ParcelFileDescriptor.open(lokal, ParcelFileDescriptor.MODE_READ_ONLY)
+
         val h = sp().hidrive.value ?: throw FileNotFoundException("Nicht bei HiDrive angemeldet")
-        val ziel = cacheDatei(documentId, e.name)
-        val brauchtInhalt = !schreiben || mode.contains('r') || mode.contains('a')
-        if (brauchtInhalt && e.groesse > 0 &&
-            !(ziel.isFile && ziel.length() == e.groesse && (e.geaendert == 0L || ziel.lastModified() == e.geaendert))) {
+        // Gemerkte Angaben können veraltet sein: vor dem Laden nachsehen, was auf HiDrive liegt.
+        val e = runCatching { h.liste(id.trimEnd('/').substringBeforeLast('/')).firstOrNull { it.pfad == id } }.getOrNull()
+            ?.also { bekannt[id] = it } ?: bekannter
+        if (lokal != null && Abgleich.kopieAktuell(ctx(), e, lokal))
+            return ParcelFileDescriptor.open(lokal, ParcelFileDescriptor.MODE_READ_ONLY)
+        val ziel = cacheDatei(id, e.name)
+        if (!(ziel.isFile && ziel.length() == e.groesse && e.geaendert > 0 && ziel.lastModified() == e.geaendert)) {
             try {
                 ziel.parentFile?.mkdirs()
-                h.herunterladen(documentId, ziel) { _, _ -> signal?.throwIfCanceled() }
+                if (e.groesse == 0L && e.kennung.isNotEmpty()) ziel.writeBytes(ByteArray(0))
+                else h.herunterladen(id, ziel) { _, _ -> signal?.throwIfCanceled() }
                 if (e.geaendert > 0) ziel.setLastModified(e.geaendert)
             } catch (x: Exception) { ziel.delete(); throw FileNotFoundException(x.message ?: "Download fehlgeschlagen") }
         }
-        if (!schreiben) return ParcelFileDescriptor.open(ziel, ParcelFileDescriptor.MODE_READ_ONLY)
-
-        // Nicht abgeglichen: erst lokal schreiben, nach dem Schließen auf HiDrive hochladen.
-        ziel.parentFile?.mkdirs()
-        return ParcelFileDescriptor.open(ziel, modus, haupt) { fehler ->
-            if (fehler != null) return@open
-            Thread {
-                try {
-                    h.hochladen(ziel, documentId)
-                    bekannt[documentId] = e.copy(groesse = ziel.length(), geaendert = ziel.lastModified())
-                } catch (x: Exception) {
-                    hinweis("„${e.name}“ konnte nicht auf HiDrive gespeichert werden: ${x.message ?: "keine Verbindung"}")
-                }
-            }.start()
-        }
+        if (e.kennung.isNotEmpty()) gelesen[id] = e.kennung
+        return ParcelFileDescriptor.open(ziel, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 }

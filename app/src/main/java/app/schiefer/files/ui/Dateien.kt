@@ -32,11 +32,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import app.schiefer.files.auswahl.HiDriveAuswahl
 import app.schiefer.files.data.Aktionen
 import app.schiefer.files.data.Art
 import app.schiefer.files.data.Eintrag
+import app.schiefer.files.data.Handy
 import app.schiefer.files.data.Quelle
 import app.schiefer.files.data.Speicher
+import app.schiefer.files.sync.Abgleich
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -127,6 +130,13 @@ fun DateiBildschirm(
         }
     }
 
+    /** Pfad auf HiDrive, auch für die Handy-Kopie einer abgeglichenen Datei; null bei reinen Handy-Dateien. */
+    fun hidrivePfad(e: Eintrag): String? = when {
+        e.quelle == Quelle.HIDRIVE -> e.pfad
+        Abgleich.betrifft(ctx, e.pfad) -> e.pfad.removePrefix(Handy.hidriveSpiegel.absolutePath)
+        else -> null
+    }
+
     fun oeffnen(e: Eintrag, extern: Boolean = false) {
         if (e.ordner) { ordnerOeffnen(e); return }
         if (e.art == Art.BILD && !extern && e.endung != "svg") { bildAn = e; return }
@@ -143,8 +153,13 @@ fun DateiBildschirm(
                     return@launch
                 }
                 val mime = if (e.art == Art.APP) "application/vnd.android.package-archive" else e.mime
-                val i = Intent(Intent.ACTION_VIEW).setDataAndType(uriFuer(ctx, f), mime)
+                // Dokumente darf die andere App auch speichern. HiDrive-Dateien laufen dafür über
+                // HiDriveAuswahl, damit das Gespeicherte wieder auf HiDrive landet.
+                val bearbeitbar = e.art in setOf(Art.TEXT, Art.TABELLE, Art.FOLIE, Art.PDF, Art.SONSTIGES)
+                val uri = hidrivePfad(e)?.takeIf { bearbeitbar }?.let { HiDriveAuswahl.adresse(ctx, it) } ?: uriFuer(ctx, f)
+                val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (bearbeitbar) i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                 ctx.startActivity(i)
             } catch (_: ActivityNotFoundException) {
                 arbeit = null; snackbar.showSnackbar("Keine App gefunden, die diese Datei öffnen kann.")
